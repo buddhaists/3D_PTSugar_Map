@@ -5,14 +5,16 @@ import { PLACES, SURE, FLOWS } from '../data/shanhua.js';
 
 const FIGS = [
   ['core', '圖一', '製糖工場 1F', '描自航照的建物輪廓，加上十一道工序的位置。加熱器、蒸發罐和沉澱槽實際在 2F，畫在這裡是為了對照流程。'],
-  ['site', '圖二', '全廠配置', '製糖工場在廠區西側，砂糖倉庫群在東北，大門在南側的南 122 鄉道。黑色虛線框是圖一的範圍。紅色虛線廠界取自 OpenStreetMap，不是地籍界線。'],
+  ['site', '圖二', '全廠配置', '製糖工場在廠區西側，砂糖倉庫群在東北，大門在南側的南 122 鄉道。糖包由移倉列車沿軌道送往倉庫，戶外的走向是推估。黑色虛線框是圖一的範圍。紅色虛線廠界取自 OpenStreetMap，不是地籍界線。'],
   ['floors', '圖三', '上層平台', '左半是 2F，右半是 3F 與更高的局部平台。工場多數區域是 1F 挑高，加上鋼構走道和操作平台，不是整棟都有 2F、3F。'],
   ['seca', '圖四 A', '南北剖面', '由南到北是鍋爐間、壓榨間、蒸發區和北棟。垂直高度沒有量測資料，只表示上下關係。蒸發罐靠東牆，是投影到剖面上的。'],
   ['secb', '圖四 B', '東西剖面', '甘蔗從東側堆場經兩段輸送機升高，進入細裂機，再往西通過四組壓榨機。垂直高度沒有量測資料，只表示上下關係。']
 ];
+/** 導覽點預設打開的圖 */
+const HOME = { rail: 'site', store: 'site' };
 const KEYS = {
-  core: [['v', '影片拍到，位置可對照'], ['e', '影片拍到，棟別為推估'], ['g', '用途為推估'], ['o', '其他建物'], ...FLOWS.map(f => ['line', f[1], f[2]]), ['dash', '影片參觀動線', '#c3201f']],
-  site: [['v', '位置可對照'], ['e', '棟別為推估'], ['g', '用途為推估'], ['o', '其他建物'], ['dash', '廠界', '#c3201f']],
+  core: [['v', '影片拍到，位置可對照'], ['e', '影片拍到，棟別為推估'], ['g', '用途為推估'], ['o', '其他建物'], ['rail', '糖包軌道'], ...FLOWS.map(f => ['line', f[1], f[2]]), ['dash', '影片參觀動線', '#c3201f']],
+  site: [['v', '位置可對照'], ['e', '棟別為推估'], ['g', '用途為推估'], ['o', '其他建物'], ['rail', '糖包軌道（走向為推估）'], ['line', '砂糖運送', '#7a7f86'], ['dash', '廠界', '#c3201f']],
   floors: [['pv', '影片可見的樓板與平台'], ['hole', '樓板開口'], ['pq', '影片有跡象，高度待確認'], ['g', '推估的樓層'], ['st', '樓梯']],
   seca: [['v', '位置可對照'], ['e', '棟別為推估'], ['g', '用途為推估'], ['pv', '樓板與平台']], secb: [['v', '位置可對照'], ['pv', '樓板與平台']]
 };
@@ -33,7 +35,7 @@ export function planViewer(app) {
   const name = id => app.stops.find(s => s.id === id)?.name || '';
   function paintInfo() {
     const p = sel && PLACES[sel];
-    if (!p || fig !== 'core') { const f = FIGS.find(x => x[0] === fig); info.replaceChildren(el('h2', { textContent: `${f[1]}　${f[2]}` }), el('p', { textContent: fig === 'core' ? '點圖上的編號或建物，可以看它的樓層和判斷依據。' : f[3] })); cap.textContent = fig === 'core' ? f[3] : ''; }
+    if (!p || !cache[fig]?.includes(`data-stop="${sel}"`)) { const f = FIGS.find(x => x[0] === fig); info.replaceChildren(el('h2', { textContent: `${f[1]}　${f[2]}` }), el('p', { textContent: fig === 'core' ? '點圖上的編號或建物，可以看它的樓層和判斷依據。' : f[3] })); cap.textContent = fig === 'core' ? f[3] : ''; }
     else { const i = app.stops.findIndex(s => s.id === sel), s = app.stops[i], [t, c, d] = SURE[p.s]; info.replaceChildren(el('h2', { textContent: `${s.no ?? ''}　${s.name}` }), el('p', { className: 'sure', title: d }, el('i', { style: `background:${c}` }), t), el('dl', {}, ...[['位置', p.at], ['樓層', p.fl], ['依據', p.ev]].flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])), el('button', { type: 'button', className: 'pgo', textContent: '到 3D 現場看', onclick: () => { close(false); app.visit(i); } })); cap.textContent = ''; }
   }
   function paintLayers() {
@@ -48,7 +50,7 @@ export function planViewer(app) {
     paintInfo(); paintLayers(); keyBox.replaceChildren(...KEYS[id].map(([k, t, c]) => el('li', {}, el('i', { className: 'k-' + k, style: c ? `border-color:${c}` : '' }), t)));
     try { cache[id] ||= await fetch(`assets/plan/${id}.svg`).then(r => { if (!r.ok) throw Error(r.status); return r.text(); }); } catch { if (m === my) sheet.textContent = '圖面載入失敗，請確認網路後再試一次。'; return; }
     if (m !== my) return; sheet.innerHTML = cache[id]; svg = sheet.firstElementChild; svg.setAttribute('preserveAspectRatio', 'xMidYMid meet'); box0 = svg.getAttribute('viewBox').split(' ').map(Number);
-    svg.querySelectorAll('.hit').forEach(h => { const t = name(h.dataset.stop); if (h.getAttribute('role')) h.setAttribute('aria-label', t); const ti = document.createElementNS('http://www.w3.org/2000/svg', 'title'); ti.textContent = t; h.append(ti); }); fit(); mark();
+    svg.querySelectorAll('.hit').forEach(h => { const t = name(h.dataset.stop); if (h.getAttribute('role')) h.setAttribute('aria-label', t); const ti = document.createElementNS('http://www.w3.org/2000/svg', 'title'); ti.textContent = t; h.append(ti); }); fit(); mark(); paintInfo();
   }
   /* 縮放與平移：直接改 viewBox，線條保持銳利 */
   const apply = () => svg?.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' '));
@@ -72,7 +74,7 @@ export function planViewer(app) {
   sheet.addEventListener('click', e => { const h = e.target.closest?.('.hit'); if (h && moved < 6) pick(h.dataset.stop); });
   sheet.addEventListener('keydown', e => { const h = e.target.closest?.('.hit'); if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(h.dataset.stop); } });
   root.addEventListener('keydown', e => { if (e.key === 'Escape') close(); e.stopPropagation(); });
-  function open(id = 'core', stop = null) { back = document.activeElement; root.hidden = false; document.body.classList.add('planning'); sel = stop; show(id); root.querySelector('.px').focus(); }
+  function open(id, stop = null) { id ||= HOME[stop] || 'core'; back = document.activeElement; root.hidden = false; document.body.classList.add('planning'); sel = stop; show(id); root.querySelector('.px').focus(); }
   function close(focus = true) { if (root.hidden) return; root.hidden = true; document.body.classList.remove('planning'); if (focus) back?.focus?.(); }
   return { open, close, get isOpen() { return !root.hidden; } };
 }

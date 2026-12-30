@@ -8,7 +8,7 @@ export class Console {
   constructor() { this.el = el('div', { className: 'con' }); }
   add(e) { this.el.append(e); return e; }
   title(t) { this.add(el('p', { className: 't', textContent: t })); return this; }
-  note(h) { const p = this.add(el('p', { html: h })); return { set: x => { p.innerHTML = x; } }; }
+  note(h) { const p = this.add(el('p', { html: h })); let old = h; return { set: x => { if (x !== old) p.innerHTML = old = x; } }; }
   slider(label, min, max, step, val, fmt, cb) { const o = el('output'), i = el('input', { type: 'range', min, max, step, value: val }); i.setAttribute('aria-label', label); const show = v => { o.textContent = fmt ? fmt(v) : v; i.setAttribute('aria-valuetext', o.textContent); }; show(val); i.oninput = () => { show(+i.value); cb(+i.value, true); }; this.add(el('div', { className: 'fld' }, el('label', {}, el('span', { textContent: label }), o), i)); return { get v() { return +i.value; }, set(v, fire = true) { i.value = v; show(+i.value); if (fire) cb(+i.value, false); } }; }
   seg(label, opts, cur, cb) { if (label) this.title(label); const bs = opts.map(([v, t]) => el('button', { type: 'button', textContent: t, onclick: () => { audio.play('click'); set(v); } })), d = el('div', { className: 'seg' }, bs); const paint = v => bs.forEach((b, i) => b.setAttribute('aria-pressed', opts[i][0] === v)); const set = (v, fire = true) => { paint(v); if (fire) cb(v); }; paint(cur); this.add(d); return { set }; }
   btn(t, cb, pri) { const b = el('button', { type: 'button', className: 'act' + (pri ? ' pri' : ''), textContent: t, onclick: () => { audio.play('click'); cb(b); } }); this.add(b); return b; }
