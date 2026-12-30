@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>屏糖找甜頭｜屏東糖業 3D 實境教材</title>
+<meta name="description" content="走進阿緱糖廠辦公廳舍、屏東糖廠文物館、五分車車陣與萬丹甘蔗育種場，用 3D 與語音導覽認識屏東平原四百年糖業。">
+<meta name="theme-color" content="#4a141e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<meta property="og:title" content="屏糖找甜頭｜屏東糖業 3D 實境教材">
+<meta property="og:image" content="assets/icons/icon-512.png">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<canvas id="stage" aria-label="3D 場景，可拖曳旋轉、滾輪或雙指縮放"></canvas>
+<div id="map" hidden></div>
+<div id="labels"></div>
+
+<header id="bar">
+  <button id="menuBtn" aria-expanded="false" aria-controls="nav"><span class="mk">糖</span><span class="tt"><b>屏糖找甜頭</b><small id="barScene">屏東糖業 3D 實境教材</small></span><i aria-hidden="true">▾</i></button>
+  <nav id="nav" aria-label="場景"></nav>
+  <div class="tools"><button id="bVoice" title="語音設定">語音</button><button id="bSfx" title="音效開關">音效</button><button id="bHelp" title="操作說明">說明</button></div>
+</header>
+
+<aside id="stops" aria-label="導覽點"><button id="stopsBtn" aria-expanded="true"><span>導覽點</span><i aria-hidden="true">◂</i></button><ol id="stopList"></ol></aside>
+
+<section id="card" aria-live="off" hidden></section>
+<p id="sub" role="status" aria-live="off"></p>
+
+<footer id="dock">
+  <button id="bPrev" aria-label="上一個導覽點">◀</button>
+  <button id="bPlay" class="main"><span class="ic" aria-hidden="true">▶</span><span class="tx">自動導覽</span></button>
+  <button id="bNext" aria-label="下一個導覽點">▶</button>
+  <span class="sep"></span>
+  <button id="bHome">回到全景</button>
+  <button id="bWalk" aria-pressed="false">步行</button>
+</footer>
+<div id="joy" hidden><i></i></div>
+<div id="tip" hidden></div>
+<div id="toast" role="alert"></div>
+<div id="veil"><span></span></div>
+
+<div id="intro">
+  <div class="in">
+    <p class="eb">屏東縣屏東市復興國小「甜甜秘密小隊」專題　2019 → 3D 實境版</p>
+    <h1>屏糖找甜頭</h1>
+    <p class="ld">從一座牛拉的糖廍，到一根七十公尺高的煙囪。走進屏東糖廠、五分車車陣、阿緱糖廠辦公廳舍與萬丹甘蔗育種場，親手把四百年的糖業開動起來。</p>
+    <div class="go"><button id="goAuto" disabled>聽語音自動導覽</button><button id="goFree" class="alt" disabled>自己逛</button></div>
+    <p class="ht" id="introHint">載入 3D 場景中…</p>
+  </div>
+</div>
+<dialog id="dlg"></dialog>
+<noscript>這份教材需要開啟 JavaScript。</noscript>
+<script src="vendor/gsap.min.js"></script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
