@@ -68,8 +68,8 @@ dialog{border:0;border-radius:4px;padding:0;max-width:min(920px,94vw);max-height
 .mk2{border:2px solid #fff;background:var(--maroon);color:#fff;border-radius:4px;min-width:28px;height:28px;font:700 14px/24px var(--sans);text-align:center;padding:0 5px;cursor:pointer;box-shadow:0 2px 6px #0007}.mk2.jp{background:#a5521c}.mk2.ro{background:#1f5c8d}.mk2.qing{background:#3d6b2c}.mk2.cur{background:var(--amber);color:#241603;z-index:5}.mk3{width:13px;height:13px;border-radius:50%;background:#7fbf4d;border:2px solid #fff;cursor:pointer}
 .maplibregl-popup-content{font:14px/1.6 var(--sans);padding:8px 14px!important}.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:0}.maplibregl-ctrl-top-right{top:60px!important;display:none}
 
-@media (max-width:1180px){#sub{max-width:min(620px,92vw)}body:has(#card:not([hidden])) #sub{max-width:min(560px,calc(100vw - 440px));left:calc(50% - 200px)}#stops:not(.shut){width:190px}.tools button{padding:0 9px}#nav button{padding:0 10px;font-size:14px}}
-@media (max-width:1180px) and (min-width:861px){body:has(#card:not([hidden])) #dock{left:calc(50% - 200px)}}
+@media (max-width:1180px){#sub{max-width:min(620px,92vw)}#stops:not(.shut){width:190px}.tools button{padding:0 9px}#nav button{padding:0 10px;font-size:14px}}
+@media (max-width:1180px) and (min-width:861px){body:has(#card:not([hidden])) #sub{max-width:min(560px,calc(100vw - 440px));left:calc(50% - 200px)}body:has(#card:not([hidden])) #dock{left:calc(50% - 200px)}}
 @media (max-width:860px){
  #bar{height:50px}#menuBtn{flex:1;min-width:0;padding-right:8px}#menuBtn i{display:block;margin-left:auto;font-style:normal}.tt{min-width:0}.tt b{font-size:15px}.tt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #nav{display:none;position:absolute;left:0;right:0;top:50px;background:var(--maroon-d);flex-direction:column;max-height:70dvh;overflow:auto;box-shadow:0 12px 20px #0008}#nav.open{display:flex}#nav button{min-height:46px;text-align:left;border-top:1px solid #ffffff1c;padding:0 18px;font-size:16px}
