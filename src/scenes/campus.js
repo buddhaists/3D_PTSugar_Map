@@ -76,7 +76,7 @@ const def = {
 
     /* ---------- 日月格局 ---------- */
     const gm = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }), sunM = gm('#ffb01f'), moonM = gm('#8fd4ff'), bar = (m, x, z, a, d) => { const b = new THREE.Mesh(new THREE.BoxGeometry(a, .5, d), m); b.position.set(OX + x, 8.4, OZ + z); b.userData.dyn = true; root.add(b); };
-    [[45.4, -9.9, 63, 9], [45.4, 14.1, 63, 3], [15.45, 4, 3, 21], [47.75, 4, 3, 21], [75.1, 4, 3, 21]].forEach(b => bar(sunM, ...b)); [[-45, -11.1, 60, 8], [-44.2, 19.7, 56, 8], [-45, 4, 3, 21], [-15.35, 4, 3, 21], [1, -6.6, 8, 15]].forEach(b => bar(moonM, ...b)); sunM.visible = moonM.visible = false;
+    [[45.4, -9.9, 63, 9], [45.4, 14.1, 63, 3], [15.45, 4, 3, 21], [47.75, 4, 3, 21], [75.1, 4, 3, 21]].forEach(b => bar(sunM, ...b)); [[-45, -11.1, 60, 8], [-42.4, 18.7, 57, 9], [-45, 4, 3, 21], [-15.35, 4, 3, 21], [-.4, -6.3, 8, 14.4]].forEach(b => bar(moonM, ...b)); sunM.visible = moonM.visible = false;
     S.light = (k, win = true) => { S.glow = k; for (const [m, n] of [[sunM, 'sun'], [moonM, 'moon']]) { const v = k === n || k === 'both'; if (v) m.visible = true; gsap.to(m, { opacity: v ? .88 : 0, duration: 1.4, overwrite: true, onComplete: () => m.visible = v }); } if (k && win) app.progress.win(6); };
 
     /* ---------- 大煙囪的光影 ---------- */
