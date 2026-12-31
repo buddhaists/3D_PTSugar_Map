@@ -1,22 +1,13 @@
 // 五分車展示區與歷史公園：七個展示區依空照位置配置，石轆、炸彈魚、銅像、三種軌距都在實際位置
 // 試駕環線、連結器、二峰圳剖面、牛拉石轆是教學設置，現場沒有
-import { THREE, box, cyl, sph, torus, group, at, place, mat, M, person, smoke, flow, track, steamLoco, xizhouLoco, hitachiLoco, diemaLoco, wagon, instanced, fuse, bake, rng } from '../core/kit.js';
-import { M1, M2, HALL, TRACKS, CARS, TOOLS, ZONES, LOOP, PARK, GAUGE, DEMO } from '../data/campus.js';
-import { buildCampus, orthoLayer, ribbon, curveOf, board } from './campus-site.js';
+import { THREE, box, cyl, sph, torus, group, at, place, mat, M, person, smoke, flow, track, wagon, instanced, bake, rng } from '../core/kit.js';
+import { M1, M2, HALL, TOOLS, ZONES, PARK, GAUGE, DEMO } from '../data/campus.js';
+import { buildCampus, orthoLayer, ribbon, board } from './campus-site.js';
 import { museum1, museum2, hallway, forecourt } from './museum-shell.js';
-import { KIND, stamp, tool, TOOL_NAME } from './rolling.js';
+import { TOOL_NAME } from './rolling.js';
+import { buildYard, slim, LOCO, CUR, SEATS, SLOT, KNAME } from './yard.js';
 import { stoneMill, oxMill, bombFish, peaceStele, toriiBust, parkSigns } from './park-items.js';
 let S = {};
-/** 車頭與車廂的零件合批：輪子、連動桿各自保留可動，其他併成少數網格 */
-const slim = o => { o.traverse(c => { if (c !== o && c.userData.dyn && !c.isInstancedMesh && c.children.length) { fuse(c); bake(c); } }); fuse(o); bake(o); return o; };
-const LOCO = {
-  steam: { n: '蒸汽 352 號', f: steamLoco, kmh: 20 }, xizhou: { n: '溪州牌 933', f: xizhouLoco, kmh: 33.5 },
-  hitachi: { n: '日立牌 802', f: hitachiLoco, kmh: 33.5 }, diema: { n: '德馬牌 113', f: diemaLoco, kmh: 40 }
-};
-const CUR = Object.fromEntries(Object.entries(TRACKS).map(([k, p]) => [k, curveOf(p)]));
-/** 軌道上最靠近 (x,z) 的位置；車頭朝北，也就是畫面右上方 */
-const seat = (no, x, z) => { const c = CUR[no]; let b = 0, d = 1e9; for (let i = 0; i <= 400; i++) { const p = c.getPoint(i / 400), q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; b = i / 400; } } const p = c.getPoint(b), t = c.getTangent(b); return { x: p.x, z: p.z, ry: Math.atan2(-t.x, -t.z) }; };
-const SEATS = CARS.map(([no, k, x, z, say]) => ({ no, k, say, ...seat(no, x, z) })), SLOT = Object.fromEntries(SEATS.filter(c => LOCO[c.k]).map(c => [c.k, c]));
 /** 從車頭左前方（步道那一側）看過去的鏡頭 */
 const shot = (c, f = 5, s = 4.6, y = 2.5) => { const X = Math.sin(c.ry), Z = Math.cos(c.ry); return [[c.x + X * f + Z * s, y, c.z + Z * f - X * s], [c.x + X * .5, 1.45, c.z + Z * .5]]; };
 const pinOf = c => [c.x, 4.3, c.z];
@@ -26,7 +17,6 @@ const HOME = [[-98, 118, 128], [-98, 0, 20]];
 const zoneCam = z => { const s = z[0] === 3 ? 1.35 : 1; return [[z[2][0] - 14 * s, 24 * s, z[2][1] + 30 * s], [z[2][0], .5, z[2][1]]]; };
 /** 一區的車輛清單，由北到南，點一下就飛過去 */
 const fleet = no => (c, app) => { const L = SEATS.filter(s => s.no === no), nm = s => LOCO[s.k]?.n || KNAME[s.k]; c.title('由北到南，點一下飛過去'); const n = c.note(`這一區在空照上看得到 ${L.length} 輛。`); const d = app.el('div', { className: 'seg' }, L.map((s, i) => app.el('button', { type: 'button', textContent: `${i + 1} ${nm(s)}`, onclick: () => { app.audio.play('click'); app.engine.fly(...shot(s, 4.4, 5.4, 3), 1.6); n.set(`<b>${nm(s)}</b>　${s.say}`); } }))); c.add(d); };
-const KNAME = { cab: '小型動力車', yellow: '黃色車廂', greentank: '綠色罐車', cane: '開放車廂', loco: '內燃機車', flat: '平車', tank: '罐車', blue: '深藍客車', green: '淺綠客車', sky: '淺藍車廂', long: '長車廂' };
 const tools = no => (c, app) => { const cnt = {}; TOOLS.filter(t => t[0] === no).forEach(t => cnt[t[1]] = (cnt[t[1]] || 0) + 1); c.table(Object.entries(cnt).map(([k, v]) => [TOOL_NAME[k], v + ' 件']), ['外形像', '空照可見']); c.note('只有空照，沒有近照。位置和大小照空照放，種類是從外形推估的，要到現場看說明牌才能確定。'); };
 
 const def = {
@@ -48,7 +38,7 @@ const def = {
     { id: 'z6', name: '第 6 區：農機具', title: '第 6 區：農機具展示', pin: [-213, 4.6, 14], cam: [[-196, 14, 42], [-211, .4, 10]], text: ['走到最西邊，草地上散放著許多農具，水泥廣場旁邊也停了一排曳引機。', '種甘蔗需要翻土、碎土、開溝、中耕，每一種工作都有專用的機具。圓盤可以切開硬土，耙子可以把土塊打碎。', '有了機器，幾個人就能照顧一大片蔗田，不用再靠牛慢慢犁。'], panel: tools(6), photos: [['mus_tools', '文物館牆上的老農具']], place: { at: '展示區最西側草地與水泥廣場東緣', s: 'pq' } },
     { id: 'z7', name: '第 7 區：黃色機具園', title: '第 7 區：黃色機具園', pin: [-90, 4.6, 62], cam: [[-105, 13, 84], [-90, .5, 62]], text: ['這是一個有步道的小園區，旁邊就是籃球場。', '步道兩邊放著鮮黃色的重機具，中間的草地上還有一段白色管線。', '從前糖廠整地、挖溝、搬甘蔗，都要靠這些力氣很大的機器。'], panel: tools(7), place: { at: '籃球場西側、園區道路南邊', s: 'pq' } },
     { id: 'train', name: '試駕五分車與運蔗算術', title: '一列五分車能載多少甘蔗？', pin: [-140, 5, 49], cam: [[-152, 34, 66], [-118, 0, 22]], text: ['這一圈鐵軌是我們加上的試駕環線，讓你可以把五分車開起來，現場並沒有。', '一節車廂自己重約兩公噸，可以裝五公噸甘蔗。平地能拉五十節以上，遇到上坡就只能拉三十節，平均大約四十節。', '算算看：四十節乘以五公噸，等於兩百公噸甘蔗。兩百公噸甘蔗，大約能做出二十公噸砂糖。', '以保障收購價每公噸兩萬四千元計算，一整列火車的甘蔗，可以換到四十八萬元。再扣掉人事和運輸成本，就剩下不多了。', '按「進駕駛艙」，坐上司機的位子看看。'],
-      panel(c) { c.seg('車頭', Object.entries(LOCO).map(([k, v]) => [k, v.n]), S.key, k => S.use(k)); const g = c.gauges({ k: '甘蔗（公噸）', max: 300 }, { k: '砂糖（公噸）', max: 30, fmt: v => v.toFixed(1) }, { k: '時速（公里）', max: 45 }), m = c.note(''); S.g = g; c.slider('車廂', 1, 60, 1, S.n, v => v + ' 節', v => { S.setCars(v); g[0].set(v * 5); g[1].set(v * .5); m.set(`<b>${v} 節 × 5 噸 ＝ ${v * 5} 噸甘蔗</b><br>約 ${(v * .5).toFixed(1)} 噸糖 × 24,000 元 ＝ <b>${(v * 12000).toLocaleString()} 元</b><br>${v <= 30 ? '這個長度，連上坡也拉得動。' : v <= 50 ? '平地沒問題，上坡就太重了。' : '超過 50 節，只有平坦路段才行。'}${v > 12 ? '（畫面顯示前 12 節）' : ''}`); }).set(S.n); S.thr = c.slider('油門', 0, 100, 5, S.th * 100, v => v + '%', v => { S.th = v / 100; }); c.row(['進駕駛艙', () => S.cab(), 1], ['跟車', () => S.chase()], ['轉向 180°', () => S.turn()], ['下車', () => S.release()], ['鳴笛', () => S.horn(S.key)]); }, enter() { return () => { S.g = null; S.release(); }; }, photos: [['cab_hitachi', '內燃機車駕駛室']], place: { at: '繞行第 3 區的試駕環線', s: 'pt' } },
+      panel(c) { c.seg('車頭', Object.entries(LOCO).map(([k, v]) => [k, v.n]), S.key, k => S.use(k)); const g = c.gauges({ k: '甘蔗（公噸）', max: 300 }, { k: '砂糖（公噸）', max: 30, fmt: v => v.toFixed(1) }, { k: '時速（公里）', max: 45 }), m = c.note(''); S.g = g; c.slider('車廂', 1, 60, 1, S.n, v => v + ' 節', v => { S.setCars(v); g[0].set(v * 5); g[1].set(v * .5); m.set(`<b>${v} 節 × 5 噸 ＝ ${v * 5} 噸甘蔗</b><br>約 ${(v * .5).toFixed(1)} 噸糖 × 24,000 元 ＝ <b>${(v * 12000).toLocaleString()} 元</b><br>${v <= 30 ? '這個長度，連上坡也拉得動。' : v <= 50 ? '平地沒問題，上坡就太重了。' : '超過 50 節，只有平坦路段才行。'}${v > 12 ? '（畫面顯示前 12 節）' : ''}`); }).set(S.n); S.thr = c.slider('油門', 0, 100, 5, Math.round(S.th * 100), v => v + '%', v => { S.th = v / 100; }); c.row(['進駕駛艙', () => S.cab(), 1], ['跟車', () => S.chase()], ['轉向 180°', () => S.turn()], ['下車', () => S.release()], ['鳴笛', () => S.horn(S.key)]); }, enter() { return () => { S.g = null; S.release(); }; }, photos: [['cab_hitachi', '內燃機車駕駛室']], place: { at: '繞行第 3 區的試駕環線', s: 'pt' } },
     { id: 'coupler', name: '連結器', title: '車廂怎麼接在一起？', pin: [DEMO.couple[0], 3.6, DEMO.couple[1]], cam: [[-59, 3.6, 11], [-59.2, .6, 5]], text: ['車廂和車廂之間，用連結器扣在一起。', '一支可以拿起來的活動插銷，把扣環牢牢固定住。', '按下按鈕，把兩節車廂接起來。看完以後，再去展示區找找看，真正的車廂也有一樣的扣環。'], panel(c) { c.btn('連結兩節車廂', () => S.couple(), 1); }, enter(app, auto) { if (auto) { const t = setTimeout(() => S.couple(), 9000); return () => clearTimeout(t); } }, photos: [['coupler', '連結器與活動插銷']], place: { at: '第 1、2 區之間的草地', s: 'pt' } },
     { id: 'erfeng', name: '二峰圳地下剖面', title: '二峰圳：看不見的河', era: '1921–1923 年興建', pin: [DEMO.erfeng[0], 4.8, DEMO.erfeng[1]], cam: [[-58.8, 4, 19.9], [-58, 1.2, 13.6]], text: ['屏東的溪流夏天暴漲，冬天卻乾得只剩石頭。可是在河床底下，水一直在悄悄流動，這叫做伏流水。', '鳥居信平把長三百二十八公尺的集水廊道，深深埋進河床下。水穿過砂石滲進廊道，就像被天然的濾水器洗乾淨了。', '接著利用地形的落差，讓水自己往下流，灌溉大片蔗田。不用抽水機，也不會破壞河流。', '把季節切換到旱季看看：河面乾了，地底下的水還在流。一年平均可以出水三千萬公噸，到今天都還在使用。'], panel(c) { c.seg('季節', [[1, '雨季'], [0, '旱季']], S.wet, v => S.season(v)); const g = c.gauges({ k: '集水廊道（公尺）', max: 400 }, { k: '年平均出水（萬噸）', max: 4000, fmt: v => v.toLocaleString() }); g[0].set(328); g[1].set(3000); c.note('剖面模型未依實際比例。'); }, enter(app, auto) { if (auto) { const t = setTimeout(() => S.season(0), 24000); return () => clearTimeout(t); } }, src: '復興國小甜甜秘密小隊專題網站；文化資產登錄資料「二峰圳」', place: { at: '第 1、2 區之間的草地', s: 'pt' } },
     { id: 'oxmill', name: '牛拉石轆', title: '牛怎麼拉動石轆？', era: '清代至日治初期', pin: [DEMO.oxmill[0], 3.6, DEMO.oxmill[1]], cam: [[-53, 3.6, 33.3], [-59.5, 1, 25.8]], text: ['一顆石轆被牛拉著轉動，上面的木齒會咬住隔壁那顆，讓它反方向旋轉。甘蔗塞進中間，汁就流出來了。', '拉動操作台，看看要幾頭水牛才推得動。', '用石轆把一百斤甘蔗重複壓兩次，只能得到大約五十斤蔗汁，剩下的甜都留在蔗渣裡了。'],
@@ -59,21 +49,14 @@ const def = {
     const { engine, audio } = app, root = group(), world = group(), over = group(), add = (...o) => world.add(...o); root.add(world, over); world.userData.dyn = over.userData.dyn = true; S = { key: 'hitachi', n: 12, th: .55, sp: 0, u: 0, wet: 1, orthoOn: false };
     const { veg, near } = buildCampus(add, { mobile: engine.mobile }); for (const f of [museum1, museum2, hallway]) add(f().g); add(forecourt());
 
-    /* ---------- 展示軌道與車輛 ---------- */
-    const bal = [], r = rng(11), stone = (c, n, w = 1.9) => { for (let i = 0; i < n; i++) { const u = r(), p = c.getPointAt(u), t = c.getTangentAt(u), k = (r() - .5) * w; bal.push({ x: p.x + t.z * k, y: .03, z: p.z - t.x * k, s: .5 + r(), ry: r() * 6, c: ['#8d857a', '#a29a8d', '#776f66'][r() * 3 | 0] }); } }, bed = mat('#a0978a', { pattern: 'gravel', scale: 1.6 });
-    for (const k in CUR) { const L = CUR[k].getLength(); add(track(CUR[k], L), ribbon(CUR[k], 2.1, bed, .02)); stone(CUR[k], Math.round(L * (engine.mobile ? 4 : 9))); }
-    const byKind = {}; for (const c of SEATS) if (!LOCO[c.k]) (byKind[c.k] ||= []).push(c); for (const k in byKind) { const g = stamp(KIND[k](), byKind[k]); add(g); engine.onClick(g, h => { audio.play('click'); app.say(byKind[k][h.inst].say); }, KNAME[k]); }
-    for (const k in LOCO) { const o = LOCO[k].f(), c = SLOT[k]; o.traverse(p => { if (p !== o) p.userData.dyn = false; }); fuse(o); bake(o); at(o, c.x, 0, c.z, c.ry); add(o); engine.onClick(o, () => { app.visit(stopIx(k)); S.horn(k); }, LOCO[k].n); }
-
-    /* ---------- 農機具 ---------- */
-    const tg = group(), hit = []; for (const [, k, x, z, deg, c, s = 1] of TOOLS) { const o = at(tool(k, c), x, 0, z, deg * Math.PI / 180); o.scale.setScalar(s); tg.add(o); hit.push({ x, y: 1.2 * s, z, sx: 2.2 * s, sy: 2.4 * s, sz: (k === 'boom' ? 11 : 4) * s, ry: deg * Math.PI / 180 }); } fuse(tg); add(tg);
-    const hm = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }), hb = instanced(new THREE.BoxGeometry(1, 1, 1), hm, hit, false); hb.receiveShadow = false; hb.computeBoundingSphere(); add(hb); engine.onClick(hb, h => { const t = TOOLS[h.inst]; audio.play('click'); app.say(`從空中看，這件機具的外形像${TOOL_NAME[t[1]]}。正確的名稱，要到現場看說明牌才能確定。`); }, '農機具與重機具');
+    const { curve, LEN, bed } = buildYard(add, { mobile: engine.mobile,
+      onCar: (g, L, n) => engine.onClick(g, h => { audio.play('click'); app.say(L[h.inst].say); }, n), onLoco: (o, k) => engine.onClick(o, () => { app.visit(stopIx(k)); S.horn(k); }, LOCO[k].n),
+      onTool: g => engine.onClick(g, h => { const t = TOOLS[h.inst]; audio.play('click'); app.say(`從空中看，這件機具的外形像${TOOL_NAME[t[1]]}。正確的名稱，要到現場看說明牌才能確定。`); }, '農機具與重機具') });
 
     /* ---------- 歷史公園 ---------- */
     const fish = bombFish(app), T = toriiBust(); add(stoneMill(), fish.g, peaceStele(), T.g, parkSigns()); S.setPaint = fish.setPaint; S.face = T.face;
 
     /* ---------- 試駕環線（教學設置） ---------- */
-    const curve = curveOf(LOOP, true); curve.arcLengthDivisions = 800; const LEN = curve.getLength(); add(track(curve, LEN), ribbon(curve, 2.1, bed, .015)); stone(curve, engine.mobile ? 500 : 1500, 2.3); add(instanced(new THREE.IcosahedronGeometry(.11, 0), mat('#fff', { flat: true }), bal, false), board('試駕環線（教學設置，現場沒有）', -141.6, 55, -.75, 2.6));
     const L = {}; for (const k in LOCO) { L[k] = slim(LOCO[k].f()); L[k].visible = k === S.key; add(L[k]); engine.onClick(L[k], () => { S.horn(k); app.visit(stopIx('train')); }, '試駕：' + LOCO[k].n); } const W = Array.from({ length: 12 }, () => { const w = slim(wagon('cane')); add(w); return w; });
     const sm = smoke({ n: 30, color: '#55504b', rise: 2.2, spread: .15, size: .6, life: 2.6, wind: [0, 0, 0], opacity: .5 }); add(sm);
     const v = new THREE.Vector3(), q = new THREE.Vector3(), put = (o, s) => { const u = ((s / LEN) % 1 + 1) % 1, half = (o.L || 4) * .3 / LEN; curve.getPointAt((u + half) % 1, v); curve.getPointAt((u - half + 1) % 1, q); o.position.set((v.x + q.x) / 2, 0, (v.z + q.z) / 2); o.rotation.y = Math.atan2(v.x - q.x, v.z - q.z); };

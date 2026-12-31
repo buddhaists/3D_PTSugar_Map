@@ -1,9 +1,10 @@
 // 屏東糖廠文物館園區：地面、道路、步道、周邊房舍、樹木與空照疊圖。1 單位＝1 公尺
-// 文物館與火車公園兩個場景共用，位置見 data/campus.js
-import { THREE, box, cyl, group, at, place, mat, M, sign, roof, gableWall, trees, palms, shrubs, instanced, rng, KAI } from '../core/kit.js';
-import { ORIGIN, HEAD, TRACKS } from '../data/campus.js';
+// 文物館、火車公園、辦公廳舍、園區全景共用，位置見 data/campus.js
+import { THREE, box, cyl, group, at, place, mat, M, sign, roof, gableWall, trees, palms, shrubs, instanced, rod, rng, KAI } from '../core/kit.js';
+import { ORIGIN, HEAD, TRACKS, OFFICE, STACK } from '../data/campus.js';
+import { officeShell } from './office-shell.js';
 
-const flat = (x0, x1, z0, z1, m, y) => { const b = box(x1 - x0, .02, z1 - z0, m, (x0 + x1) / 2, y - .01, (z0 + z1) / 2); b.castShadow = false; return b; };
+export const flat = (x0, x1, z0, z1, m, y) => { const b = box(x1 - x0, .02, z1 - z0, m, (x0 + x1) / 2, y - .01, (z0 + z1) / 2); b.castShadow = false; return b; };
 export const curveOf = (pts, closed = false) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), closed, 'centripetal');
 /** 沿中心線鋪設的路面；off 為往左右的平移量 */
 export function ribbon(pts, w, m, y, { off = 0, n } = {}) {
@@ -12,20 +13,20 @@ export function ribbon(pts, w, m, y, { off = 0, n } = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const o = new THREE.Mesh(g, m); o.receiveShadow = true; return o;
 }
 /** 房舍：外形簡化，屋頂顏色依空照 */
-function house(x0, x1, z0, z1, { h = 3.6, rise = 1.4, ridge = 'x', wall = '#ddd6c4', top = '#cfd6cf', tile = 'corrugated', type = 'gable' } = {}) {
+export function house(x0, x1, z0, z1, { h = 3.6, rise = 1.4, ridge = 'x', wall = '#ddd6c4', top = '#cfd6cf', tile = 'corrugated', type = 'gable' } = {}) {
   const w = x1 - x0, d = z1 - z0, g = at(group(), (x0 + x1) / 2, 0, (z0 + z1) / 2), wm = mat(wall, { pattern: 'plaster', scale: 4 }), W = Math.max(1, w - 1), D = Math.max(1, d - 1); g.add(box(W, h, D, wm, 0, h / 2, 0)); const gl = mat('#5f7f86', { rough: .2, metal: .2 });
   for (let i = 0; i < Math.floor(W / 4); i++) for (const s of [-1, 1]) g.add(box(1.5, 1.2, .06, gl, (i - (Math.floor(W / 4) - 1) / 2) * 4, h * .55, s * (D / 2 + .02)));
   const rm = mat(top, { pattern: tile, scale: tile === 'rooftile' ? 2.4 : 1.6, rough: .6 }); if (ridge === 'x') g.add(at(roof(type, W, D, rise, rm, { over: .5 }), 0, h, 0)); else g.add(at(roof(type, D, W, rise, rm, { over: .5 }), 0, h, 0, Math.PI / 2)); if (type === 'gable') for (const s of [-1, 1]) g.add(ridge === 'x' ? gableWall(D, rise * .94, wm, s * W / 2, h, 0) : gableWall(W, rise * .94, wm, 0, h, s * D / 2, 0)); return g;
 }
 /** 大樹冠：r 為空照量到的樹冠半徑 */
-function canopies(list) {
-  const q = rng(12), B = [], T = [], C = ['#3a6330', '#47753a', '#33592c', '#54823f']; for (const [x, z, r, h = 5 + r * .75] of list) { T.push({ x, y: h * .3, z, sx: .5 + r * .11, sy: h * .6, sz: .5 + r * .11 }); const n = Math.round(9 + r * 4); for (let i = 0; i < n; i++) { const a = i * 2.4, k = Math.sqrt(i / n), s = r * .3 * (.8 + q() * .5) + .35; B.push({ x: x + Math.cos(a) * k * r * .82, y: h * (.62 + (1 - k * k) * .3) + q() * .8, z: z + Math.sin(a) * k * r * .82, s, sy: s * .72, ry: q() * 6, c: C[(q() * 4) | 0] }); } }
+export function canopies(list, seed = 12) {
+  const q = rng(seed), B = [], T = [], C = ['#3a6330', '#47753a', '#33592c', '#54823f']; for (const [x, z, r, h = 5 + r * .75] of list) { T.push({ x, y: h * .3, z, sx: .5 + r * .11, sy: h * .6, sz: .5 + r * .11 }); const n = Math.round(9 + r * 4); for (let i = 0; i < n; i++) { const a = i * 2.4, k = Math.sqrt(i / n), s = r * .3 * (.8 + q() * .5) + .35; B.push({ x: x + Math.cos(a) * k * r * .82, y: h * (.62 + (1 - k * k) * .3) + q() * .8, z: z + Math.sin(a) * k * r * .82, s, sy: s * .72, ry: q() * 6, c: C[(q() * 4) | 0] }); } }
   const g = new THREE.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .86 + (Math.sin(p.getX(i) * 9.1 + p.getY(i) * 7.7 + p.getZ(i) * 5.3) + 1) * .13; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); return group(instanced(g, mat('#ffffff', { rough: .95, flat: true }), B), instanced(new THREE.CylinderGeometry(.24, .4, 1, 9), mat('#6a5444', { pattern: 'wood' }), T));
 }
 const hedge = (x0, x1, z0, z1, h = .95) => box(x1 - x0, h, z1 - z0, mat('#3f6b33', { pattern: 'grass', scale: 1.1 }), (x0 + x1) / 2, h / 2, (z0 + z1) / 2);
 
 /** 建立場區。wide=false 時（文物館場景）略過西半部的細節。回傳 { veg, near }：near 是貼近文物館、會擋住俯視的樹 */
-export function buildCampus(add, { mobile = false, wide = true } = {}) {
+export function buildCampus(add, { mobile = false, wide = true, office = true, stack = wide } = {}) {
   const grass = mat('#7b9a50', { pattern: 'grass', scale: 6 }), asphalt = mat('#74736d', { pattern: 'soil', scale: 5 }), dark = mat('#58585c', { pattern: 'soil', scale: 5 }), conc = mat('#aaa79e', { pattern: 'soil', scale: 6 }), gravel = mat('#9c968a', { pattern: 'gravel', scale: 1.8 }), white = mat('#e4e2da', { rough: .8 }), red = mat('#a07f6c', { pattern: 'granite', scale: 1.6 }), soil = mat('#93805f', { pattern: 'soil', scale: 3 });
   add(flat(-420, 260, -190, 250, grass, -.12));
   /* 門前大馬路：雙向車道、中央棕櫚分隔島 */
@@ -52,7 +53,11 @@ export function buildCampus(add, { mobile = false, wide = true } = {}) {
   add(box(9, .05, 1.7, mat('#3f7a70', { pattern: 'corrugated', scale: 1 }), -8.4, 2.75, 20.8)); for (const x of [-12.6, -8.4, -4.2]) add(box(.08, 2.7, .08, M.steel, x, 1.35, 20.1));
   { const g = at(house(-9.4, 9.4, -5.6, 5.6, { h: 4, rise: 1.5, wall: '#d9d2bd', top: '#b9c7bd' }), -74.6, 0, 29.4, .33); add(g); }
   add(box(9.4, 3, 10.6, mat('#c9bda9', { pattern: 'plaster', scale: 4 }), -32.6, 1.5, 47.4), box(10, .16, 11.2, mat('#7b6f69', { pattern: 'concrete', scale: 3 }), -32.6, 3.05, 47.4), house(-45, -28.4, 54.4, 81, { h: 5, rise: 1.8, ridge: 'z', top: '#cfd0c0' }), house(-49, 7, 82.6, 91.6, { h: 4, rise: 1.2, top: '#c3cbc4' }), flat(-27.2, -23, 37, 53, conc, .0));
-  const T = '#6a6668'; add(house(20.4, 88, 13.8, 25.4, { h: 4.6, rise: 3, wall: '#a89f86', top: T, tile: 'rooftile', type: 'hip' }), house(30, 86.4, 43.6, 56, { h: 4.4, rise: 2.8, wall: '#d9d3c0', top: T, tile: 'rooftile', type: 'hip' }), house(53.6, 56.8, 25, 44, { h: 2.8, rise: .8, ridge: 'z', top: T, tile: 'rooftile' }), house(18.8, 37.4, 69.6, 80.4, { h: 3.6, top: '#bfd0c8' }), house(57, 85, 71.4, 80.4, { h: 3.6, top: '#c9d2cc' }), house(30.6, 38, -14, -7.4, { h: 3, rise: .5, top: '#d2d6d4' }));
+  /* 辦公廳舍周圍：北側長屋、南側庫房、白色遮棚與車道 */
+  const T = '#6a6668', pale = mat('#dfe2dc', { rough: .6 }); if (office) add(at(officeShell().g, OFFICE[0], 0, OFFICE[1]));
+  add(house(84, 94.6, -12, 12, { h: 3.8, rise: 2.4, ridge: 'z', wall: '#d9d3c0', top: T, tile: 'rooftile', type: 'hip' }), box(1.6, .1, 23, pale, 95, 3.3, 0), house(88, 96.4, 48.8, 54.6, { h: 2.8, rise: .9, top: T, tile: 'rooftile' }), house(107, 119, 45.8, 51.4, { h: 2.9, rise: .7, top: '#d9dcd6' }), house(88, 110.6, 58.4, 65, { h: 3.8, rise: 1.1, top: '#8fa79c' }), house(88, 110.6, 65, 71.6, { h: 3.6, rise: 1, top: '#d6d2ca' }), house(18.8, 37.4, 69.6, 80.4, { h: 3.6, top: '#bfd0c8' }), house(57, 85, 71.4, 80.4, { h: 3.6, top: '#c9d2cc' }), house(30.6, 38, -14, -7.4, { h: 3, rise: .5, top: '#d2d6d4' }));
+  add(box(54, .1, 2.8, pale, 57.4, 3.5, 54.8), box(3, .1, 15, pale, 56.6, 3.2, 63.6)); for (const z of [57.5, 61.5, 65.5, 69.5]) for (const x of [55.3, 57.9]) add(box(.12, 3.1, .12, pale, x, 1.6, z));
+  add(ribbon([[20, -17], [27, -10], [34, -5], [42, -2]], 5, mat('#8b8880', { pattern: 'soil', scale: 4 }), -.012), ribbon([[38, -15.4], [58, -15.6], [80, -15.4], [98, -12], [112, -7], [128, -3.4], [150, -3.2], [159, -8], [160.5, -18]], 3, gravel, -.008), ribbon([[160, -12], [168, -5], [176, 0], [180, 12], [181.5, 40], [181, 70], [180, 98]], 3.4, conc, -.01), flat(129.5, 130.7, 45, 96, white, -.01), flat(177, 179.4, 9, 36, conc, .0));
   /* 大門 */
   add(box(.7, 3.4, .7, mat('#aba69c', { pattern: 'plaster', scale: 3 }), 14.2, 1.7, -13), box(.7, 3.4, .7, mat('#aba69c', { pattern: 'plaster', scale: 3 }), 27, 1.7, -13), box(9.4, 1.1, .1, M.red, 20.6, .7, -13));
 
@@ -66,19 +71,30 @@ export function buildCampus(add, { mobile = false, wide = true } = {}) {
 
   /* ---------- 樹 ---------- */
   const near = canopies([[-32.6, 30.4, 3.6, 6.5], [-24, 18.2, 1.9, 4.4], [-19.6, 34.2, 1.6, 5]]);
-  const big = [[-156.5, -8, 13.5, 14], [-98.5, 41, 9.5, 12], [-104.5, 38, 5.5, 10], [-94, 47, 6, 10], [-87.4, 31.5, 4, 8], [-77, 9.5, 4.6, 9], [-75.6, 18.6, 5.4, 9.5], [-76.6, -4.8, 3.2, 7.5], [-55.4, 38.2, 8, 11], [-38.6, 2.4, 5.2, 8.5], [-37.6, -7.6, 5, 9], [-27.6, -7.6, 4.8, 8.5], [-18, .6, 5, 8.5], [-41.8, 41.4, 4.2, 8], [-42, 49.6, 4.4, 8], [1.4, 74, 4.4, 8], [30, 3, 6.4, 9.5], [52, -4, 6.6, 10], [76, 6, 5, 8], [27, 32, 4.6, 8]]; if (wide) big.push([-250, 40, 9], [-240, 55, 10], [-172, 62, 6], [-186, 88, 7], [-212, 92, 8], [-92, 100, 8], [-125, 92, 6], [-70, 104, 7]);
+  const big = [[-156.5, -8, 13.5, 14], [-98.5, 41, 9.5, 12], [-104.5, 38, 5.5, 10], [-94, 47, 6, 10], [-87.4, 31.5, 4, 8], [-77, 9.5, 4.6, 9], [-75.6, 18.6, 5.4, 9.5], [-76.6, -4.8, 3.2, 7.5], [-55.4, 38.2, 8, 11], [-38.6, 2.4, 5.2, 8.5], [-37.6, -7.6, 5, 9], [-27.6, -7.6, 4.8, 8.5], [-18, .6, 5, 8.5], [-41.8, 41.4, 4.2, 8], [-42, 49.6, 4.4, 8], [1.4, 74, 4.4, 8], [30, 3, 6.4, 9.5], [53, -6, 6, 9.5], [75, 5.4, 4.6, 7.5], [25, 31, 4, 7], [101, -3, 6, 9], [103, 9, 4.6, 8], [109, 21, 3.8, 7.5], [91, 35, 4.4, 7.5], [24, 59, 4, 6.5], [178, -9, 4.4, 8], [186, 22, 4, 7], [138, 64, 6, 8.5], [153, 66, 8, 10.5], [168, 63, 8.5, 11], [146, 82, 7, 9], [165, 84, 8, 10], [189, 60, 6, 9]]; if (wide) big.push([-258, 44, 8], [-247, 60, 7], [-262, 74, 7], [-258, 98, 7], [-232, 104, 6], [-172, 62, 6], [-186, 88, 7], [-208, 94, 7], [-92, 100, 8], [-125, 92, 6], [-70, 104, 7]);
   const st = []; const r = rng(8); for (let i = 0; i < (mobile ? 22 : 44); i++) { const x = -250 + i * (mobile ? 13 : 6.7); if (Math.abs(x - 20) > 9 && Math.abs(x + 156) > 13) st.push([x + r() * 2, -20.6 + r(), 1 + r() * .35]); } if (wide) for (let i = 0; i < (mobile ? 14 : 34); i++) st.push([-270 + r() * 330, 108 + r() * 40, 1.6 + r() * .7]); const pm = []; for (let i = 0; i < (mobile ? 16 : 30); i++) pm.push([-245 + i * (mobile ? 18 : 9.6), -37, .85 + r() * .15]);
+  if (stack) add(stackBase());
   const veg = group(canopies(big), trees(st), palms([...pm, [-228, 16.6, .5]])), hg = hedge(-230, -42, -15.4, -14.2, 1.3); veg.userData.dyn = near.userData.dyn = true; add(veg, near, hg); return { veg, near };
 }
 
+/** 大煙囪基座：現況 9 公尺，頂上長了樹。plaza=false 時只做地面（辦公廳舍場景另有可復原的煙囪） */
+export function stackBase({ tower = true } = {}) {
+  const g = at(group(), STACK[0], 0, STACK[1]), brick = mat('#8d5a4a', { pattern: 'brick', scale: 1.6 }), wall = mat('#7a675a', { pattern: 'soil', scale: 3 }), dk = mat('#3a2c25', { rough: .9 }), gn = mat('#3f6b33', { pattern: 'grass', scale: 1.1 });
+  const pl = new THREE.Mesh(new THREE.CircleGeometry(10.6, 40).rotateX(-Math.PI / 2), brick); pl.position.y = .02; pl.receiveShadow = true; g.add(pl);
+  for (const [a, n] of [[2.45, 9], [-.75, 9]]) for (let i = 0; i < n; i++) { const t = a + i * .16; g.add(box(1.75, 1, .9, gn, Math.cos(t) * 10.9, .5, Math.sin(t) * 10.9, -t + Math.PI / 2)); }
+  g.add(at(group(box(1.9, .5, 1.3, mat('#8d8880', { pattern: 'granite' }), 0, .25, 0), box(1.7, .06, 1.1, M.black, 0, .53, 0)), 5.6, 0, 6.4, -.5));
+  if (tower) { const P = []; for (let i = 0; i <= 9; i++) P.push(new THREE.Vector2(3.05 - i * .035 + (i ? 0 : .2), i)); const o = new THREE.Mesh(new THREE.LatheGeometry(P, 40), wall); o.castShadow = o.receiveShadow = true; g.add(o, cyl(2.75, 2.75, .1, mat('#5b4a3a', { pattern: 'soil' }), 0, 8.8, 0, 32)); g.add(box(1.7, 5.4, 1.5, wall, 0, 2.7, 3), box(.95, 3, .3, dk, 0, 1.5, 3.68)); const c = canopies([[0, 0, 2.2, 3.4]], 4); c.position.y = 8.4; g.add(c); }
+  return g;
+}
+
 /** 空照疊圖：國土測繪中心正射影像，轉到場景方位。需要網路 */
-export function orthoLayer(app, { x0 = -262, x1 = 45, z0 = -30, z1 = 98, y = .2 } = {}) {
-  const g = group(); g.userData.dyn = true; g.rotation.y = HEAD; g.position.y = y; const Z = app.engine.mobile ? 18 : 19, n = 2 ** Z * 256, la = ORIGIN.lat * Math.PI / 180, px = (ORIGIN.lon + 180) / 360 * n, py = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n, m = 156543.03392 * Math.cos(la) / 2 ** Z, S = 256 * m, C = Math.cos(HEAD), N = Math.sin(HEAD), ld = new THREE.TextureLoader(); ld.setCrossOrigin('anonymous'); let bad = 0;
+export function orthoLayer(app, { x0 = -262, x1 = 45, z0 = -30, z1 = 98, y = .2, zoom, onLoad } = {}) {
+  const g = group(); g.userData.dyn = true; g.rotation.y = HEAD; g.position.y = y; const Z = zoom || (app.engine.mobile ? 18 : 19), n = 2 ** Z * 256, la = ORIGIN.lat * Math.PI / 180, px = (ORIGIN.lon + 180) / 360 * n, py = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n, m = 156543.03392 * Math.cos(la) / 2 ** Z, S = 256 * m, C = Math.cos(HEAD), N = Math.sin(HEAD), ld = new THREE.TextureLoader(); ld.setCrossOrigin('anonymous'); let bad = 0;
   const pts = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]].map(([x, z]) => [x * C - z * N, x * N + z * C]), E = pts.map(p => p[0]), Q = pts.map(p => p[1]);
   for (let tx = Math.floor((px + Math.min(...E) / m) / 256); tx <= (px + Math.max(...E) / m) / 256; tx++) for (let ty = Math.floor((py + Math.min(...Q) / m) / 256); ty <= (py + Math.max(...Q) / m) / 256; ty++) {
     const e = ((tx + .5) * 256 - px) * m, s = ((ty + .5) * 256 - py) * m, X = e * C + s * N, W = -e * N + s * C; if (X < x0 - S * .7 || X > x1 + S * .7 || W < z0 - S * .7 || W > z1 + S * .7) continue;
     const q = place(new THREE.Mesh(new THREE.PlaneGeometry(S, S), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, transparent: true, opacity: 0 })), e, 0, s, -Math.PI / 2); g.add(q);
-    ld.load(`https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/${Z}/${ty}/${tx}`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; q.material.map = t; q.material.opacity = 1; q.material.transparent = false; q.material.needsUpdate = true; }, undefined, () => { q.visible = false; if (!bad++) app.toast('<b>空照影像載入失敗</b>需要網路才能對照'); });
+    ld.load(`https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/${Z}/${ty}/${tx}`, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; q.material.map = t; q.material.opacity = 1; q.material.transparent = false; q.material.needsUpdate = true; onLoad?.(true); }, undefined, () => { q.visible = false; onLoad?.(false); if (!bad++ && !onLoad) app.toast('<b>空照影像載入失敗</b>需要網路才能對照'); });
   } return g;
 }
 /** 立地說明牌 */

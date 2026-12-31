@@ -5,11 +5,13 @@ import { voice } from './core/voice.js';
 import { audio } from './core/audio.js';
 import { progress, BADGES } from './core/progress.js';
 import { $, el, Console, modal, lightbox, toast } from './core/ui.js';
+import { readView } from './core/share.js';
 import { SURE as SURE_FAC } from './data/shanhua.js';
 import { SURE_PT } from './data/campus.js';
 const SURE = { ...SURE_FAC, ...SURE_PT };
 
 const SCENES = [
+  { id: 'campus', title: '糖廠全景', load: () => import('./scenes/campus.js') },
   { id: 'lobby', title: '大廳沙盤', load: () => import('./scenes/lobby.js') },
   { id: 'map', title: '據點地圖', load: () => import('./scenes/map.js') },
   { id: 'museum', title: '文物館', load: () => import('./scenes/museum.js') },
@@ -20,7 +22,7 @@ const SCENES = [
   { id: 'quiz', title: '徽章與闖關', load: () => import('./scenes/quiz.js') }
 ];
 const engine = new Engine($('#stage'), $('#labels'));
-const app = { engine, kit, voice, audio, progress, BADGES, toast, lightbox, el, scene: null, def: null, cur: -1, auto: false, go, showStop, visit: userStop, say };
+const app = { engine, kit, voice, audio, progress, BADGES, toast, lightbox, el, scene: null, def: null, cur: -1, auto: false, go, showStop, visit: userStop, say, modal, stopTour };
 window.app = app;
 let busy = false, stamp = 0;
 
@@ -33,8 +35,8 @@ async function go(id, stop = -1, keepAuto = false) {
     const def = (await s.load()).default; app.inst?.dispose?.(); engine.clear(); engine.running = def.type !== 'map'; $('#map').hidden = def.type !== 'map'; $('#stage').style.visibility = def.type === 'map' ? 'hidden' : ''; app.scene = id; app.def = def; app.cur = -1; app.stops = def.stops;
     document.body.dataset.scene = id; $('#card').hidden = true; $('#tools2').replaceChildren(); $('#tools2').hidden = true;
     const inst = app.inst = await def.build(app); if (def.type !== 'map') { engine.mount(inst.root, def.env); def.stops.forEach((p, i) => { p.pin && (p._l = engine.label(`${p.no ?? i + 1}<span>${p.name}</span>`, p.pin, { click: () => userStop(i), cls: 'pin' })); }); inst.mounted?.(); if (inst.tools) { $('#tools2').replaceChildren(...inst.tools()); $('#tools2').hidden = false; } }
-    engine.update = inst.update ? (dt, t) => inst.update(dt, t) : null; audio.scene(def.sound || 'park'); [...$('#nav').children].forEach(b => b.setAttribute('aria-current', b.dataset.id === id)); $('#barScene').textContent = s.title; $('#bWalk').hidden = !def.walk; paintStops(); home(0);
-    history.replaceState(null, '', '#' + id);
+    engine.update = inst.update ? (dt, t) => inst.update(dt, t) : null; audio.scene(def.sound || 'park'); [...$('#nav').children].forEach(b => b.setAttribute('aria-current', b.dataset.id === id)); $('#barScene').textContent = s.title; $('#bWalk').hidden = !def.walk; paintStops(); home(0); inst.ready?.();
+    history.replaceState(null, '', '#' + id); if (typeof stop === 'string') stop = def.stops.findIndex(x => x.id === stop);
     // 先跑一格並預熱著色器，避免掀開布幕時卡頓
     if (def.type !== 'map') { engine.r.compile(engine.scene, engine.cam); }
   } catch (e) { console.error(e); toast('<b>場景載入失敗</b>請重新整理頁面再試一次'); }
@@ -84,7 +86,7 @@ function stopTour() { run++; setAuto(false); stamp++; voice.stop(); }
 
 /* ---------- 介面事件 ---------- */
 SCENES.forEach(s => $('#nav').append(el('button', { type: 'button', textContent: s.title, 'data-id': s.id, onclick: () => { audio.play('click'); go(s.id); } })));
-$('#menuBtn').onclick = () => { if (innerWidth > 860) return go('lobby'); const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); };
+$('#menuBtn').onclick = () => { if (innerWidth > 860) return go(SCENES[0].id); const o = $('#nav').classList.toggle('open'); $('#menuBtn').setAttribute('aria-expanded', o); };
 const shutStops = v => { $('#stops').classList.toggle('shut', v); $('#stopsBtn').setAttribute('aria-expanded', !$('#stops').classList.contains('shut')); }; $('#stopsBtn').onclick = () => shutStops(); if (innerWidth <= 860) shutStops(true);
 $('#bPlay').onclick = () => app.auto ? stopTour() : autoTour();
 const step = d => { const a = app.auto, i = Math.min(app.stops.length - 1, Math.max(0, app.cur + d)); audio.play('click'); if (a) { run++; app.cur = i; autoTour(); } else showStop(i); }; $('#bPrev').onclick = () => step(-1); $('#bNext').onclick = () => step(1);
@@ -101,13 +103,14 @@ $('#bVoice').onclick = () => {
   const r = el('input', { type: 'range', min: .7, max: 1.4, step: .1, value: voice.rate, ariaLabel: '語速', oninput: () => { voice.setRate(+r.value); ro.textContent = r.value + ' 倍'; } }), ro = el('span', { textContent: voice.rate + ' 倍' }), mu = el('input', { type: 'checkbox', checked: voice.muted, onchange: () => voice.setMuted(mu.checked) });
   modal('語音導覽設定', info, el('h3', { textContent: '語音' }), sel, el('h3', {}, '語速　', ro), r, el('p', {}, el('label', {}, mu, ' 靜音，只看字幕')), el('button', { className: 'act', type: 'button', textContent: '試聽', onclick: () => { stopTour(); voice.say('歡迎來到屏東糖廠，我們一起尋找甜甜的秘密。'); } }));
 };
-$('#bHelp').onclick = () => modal('操作說明', el('div', { html: `<h3>看</h3><p>滑鼠拖曳旋轉、滾輪縮放、右鍵平移。手機單指旋轉、雙指縮放與平移。迷路時按「回到全景」。</p><h3>聽</h3><p>「自動導覽」會依序走完全部場景。也可以點左邊清單或場景裡的編號牌，只聽一個地方。</p><h3>動手</h3><p>右邊導覽卡的深色操作台可以開動機器。場景裡的人物、火車、文物也能直接點。</p><h3>步行</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向鍵移動；手機用左下搖桿。</p><h3>快速鍵</h3><p><kbd>空白鍵</kbd> 播放或暫停導覽，<kbd>N</kbd> 下一個，<kbd>P</kbd> 上一個，<kbd>H</kbd> 回到全景。</p><h3>關於內容</h3><p>文史內容與照片來自屏東縣復興國小「甜甜秘密小隊」2019 年專題網站。3D 模型依照片、平面圖與尺寸記錄重建，沒有記錄的細部為示意。</p>` }), el('button', { className: 'act', type: 'button', textContent: '清除我的徽章與作答紀錄', onclick: e => { progress.reset(); e.target.textContent = '已清除'; paintStops(); if (app.scene === 'quiz') go('quiz'); } }));
+$('#bHelp').onclick = () => modal('操作說明', el('div', { html: `<h3>看</h3><p>滑鼠拖曳旋轉、滾輪縮放、右鍵平移。手機單指旋轉、雙指縮放與平移。迷路時按「回到全景」。</p><h3>飛</h3><p>「糖廠全景」可以看開場飛行、切換清晨到夜晚，還能把眼前的畫面拍成明信片，連同視角一起分享給朋友。</p><h3>聽</h3><p>「自動導覽」會依序走完全部場景。也可以點左邊清單或場景裡的編號牌，只聽一個地方。</p><h3>動手</h3><p>右邊導覽卡的深色操作台可以開動機器。場景裡的人物、火車、文物也能直接點。</p><h3>步行</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向鍵移動；手機用左下搖桿。</p><h3>快速鍵</h3><p><kbd>空白鍵</kbd> 播放或暫停導覽，<kbd>N</kbd> 下一個，<kbd>P</kbd> 上一個，<kbd>H</kbd> 回到全景。</p><h3>關於內容</h3><p>文史內容與照片來自屏東縣復興國小「甜甜秘密小隊」2019 年專題網站。3D 模型依照片、平面圖與尺寸記錄重建，沒有記錄的細部為示意。</p>` }), el('button', { className: 'act', type: 'button', textContent: '清除我的徽章與作答紀錄', onclick: e => { progress.reset(); e.target.textContent = '已清除'; paintStops(); if (app.scene === 'quiz') go('quiz'); } }));
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || $('#dlg').open || !$('#intro').hidden || document.body.classList.contains('planning')) return; const f = { Space: () => $('#bPlay').click(), KeyN: () => step(1), KeyP: () => step(-1), KeyH: () => $('#bHome').click() }[e.code]; if (f) { e.preventDefault(); f(); } });
 
 /* ---------- 啟動 ---------- */
-const start = async auto => { $('#intro').classList.add('bye'); setTimeout(() => $('#intro').hidden = true, 600); audio.unlock(); if (voice.ok) speechSynthesis.resume(); if (auto) autoTour(); else if (app.cur < 0 && app.def.type !== 'map') home(); };
-$('#goAuto').onclick = () => start(true); $('#goFree').onclick = () => start(false);
-await go(SCENES.some(s => s.id === location.hash.slice(1)) ? location.hash.slice(1) : 'lobby');
-$('#goAuto').disabled = $('#goFree').disabled = false; const hint = () => $('#introHint').textContent = voice.taiwanese ? '語音導覽使用台灣華語，建議開啟喇叭或耳機。' : '這台裝置找不到台灣華語語音，導覽會以字幕播放；可在「語音」設定查看安裝方式。'; hint(); voice.onlist = hint;
-addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id !== app.scene) go(id); });
+const start = async auto => { $('#intro').classList.add('bye'); setTimeout(() => $('#intro').hidden = true, 600); audio.unlock(); if (voice.ok) speechSynthesis.resume(); app.inst?.release?.(); if (auto === 'film') { if (app.scene !== 'campus') await go('campus'); app.inst.film(); } else if (auto) autoTour(); else if (app.cur < 0 && app.def.type !== 'map' && !$('#intro').classList.contains('mini')) home(); };
+$('#goFilm').onclick = () => start('film'); $('#goAuto').onclick = () => start(true); $('#goFree').onclick = () => start(false);
+const hashId = () => location.hash.slice(1).split('@')[0], first = hashId(); app.view = readView(location.hash); if (app.view && first === 'campus') $('#intro').classList.add('mini');
+await go(SCENES.some(s => s.id === first) ? first : SCENES[0].id);
+$('#goFilm').disabled = $('#goAuto').disabled = $('#goFree').disabled = false; const hint = () => $('#introHint').textContent = voice.taiwanese ? '語音導覽使用台灣華語，建議開啟喇叭或耳機。' : '這台裝置找不到台灣華語語音，導覽會以字幕播放；可在「語音」設定查看安裝方式。'; hint(); voice.onlist = hint;
+addEventListener('hashchange', () => { const id = hashId(); app.view = readView(location.hash); if (id !== app.scene || app.view) go(id); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => setTimeout(() => r.active?.postMessage('photos'), 8000)).catch(() => { });
