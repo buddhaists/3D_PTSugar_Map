@@ -266,21 +266,31 @@ function dieselBody({ body, hood, band, hazard, no, chimney, frame, twoLamp, exp
 }
 export const xizhouLoco = () => dieselBody({ body: '#6f2430', hood: '#7a5143', band: 1, hazard: 1, no: '803', chimney: 'mid', frame: '#f2a81d', twoLamp: 1 });
 export const hitachiLoco = () => dieselBody({ body: '#762a35', hood: '#80594b', band: 1, hazard: 1, no: '802', chimney: 'rear', frame: '#f2a81d', rods: 1 });
-export const diemaLoco = () => dieselBody({ body: '#f09a1c', hood: '#f0a02a', band: 0, hazard: 0, no: '113', chimney: '', frame: '#b3262b', exposedTank: 1, name: 'DIEMA' });
+export const diemaLoco = (no = '113') => dieselBody({ body: '#f09a1c', hood: '#f0a02a', band: 0, hazard: 0, no, chimney: '', frame: '#b3262b', exposedTank: 1, name: 'DIEMA' });
 function finishLoco(g, o) { g.userData.dyn = true; let a = 0; Object.assign(g, o); bake(g); g.roll = d => { a += d / o.r; o.wheels.forEach(w => w.rotation.x = a); o.rods.forEach((r, i) => { const b = a + i * Math.PI / 2; r.position.y = .53 + Math.sin(-b) * .13; r.position.z = -.22 * (o.steam ? 1 : 0) + Math.cos(b) * .13; }); }; return g; }
 export function wagon(kind = 'cane') {
   const g = new Group(), L = 3.6, F = M.black; g.add(box(1.4, .14, L, F, 0, .72, 0)); coupler(g, L / 2 + .05, 1); coupler(g, -L / 2 - .05, -1); const wheels = wheelset(g, [1.05, -1.05], .24); let load;
   if (kind === 'cane') { for (const z of [-1.7, -.57, .57, 1.7]) for (const s of [-1, 1]) g.add(rod([s * .66, .78, z], [s * .76, 2.05, z], .035, F, 6)); for (const y of [1.2, 1.7]) for (const s of [-1, 1]) g.add(rod([s * .72, y, -1.75], [s * .72, y, 1.75], .02, F, 6)); const r = rng(5), C = []; for (let i = 0; i < 90; i++) C.push({ x: (r() - .5) * 1.18, y: .86 + r() * 1.2, z: (r() - .5) * .35, rx: Math.PI / 2 + (r() - .5) * .08, rz: (r() - .5) * .12, c: ['#a8a254', '#8d9a46', '#b89d5a', '#c0ad69'][(r() * 4) | 0] }); load = instanced(new THREE.CylinderGeometry(.045, .045, 3.3, 6), mat('#ffffff', { rough: .8 }), C); load.userData.dyn = true; g.add(load); }
+  else if (kind === 'sugar') { // 移倉糖車：平台加兩端圓角欄框，依善化糖廠影片畫面
+    g.add(box(1.5, .06, L, mat('#4a4f4c', { rough: .85 }), 0, .82, 0)); for (const s of [-1, 1]) { const z = s * (L / 2 - .06); g.add(box(1.5, .55, .05, F, 0, 1.12, z), pipe([[-.74, .8, z], [-.74, 2, z], [-.66, 2.14, z], [-.5, 2.2, z], [.5, 2.2, z], [.66, 2.14, z], [.74, 2, z], [.74, .8, z]], .04, F), box(1.46, .05, .05, F, 0, 1.72, z), box(.05, 1.4, .05, F, -.25, 1.5, z), box(.05, 1.4, .05, F, .25, 1.5, z)); } }
   else if (kind === 'tank') { const t = place(cap(.62, 2.1, mat('#b9bec2', { rough: .4, metal: .5 })), 0, 1.55, 0, Math.PI / 2); g.add(t, cyl(.2, .2, .22, M.steel, 0, 2.22, 0), box(.1, .5, .3, F, 0, .95, 1), box(.1, .5, .3, F, 0, .95, -1)); }
   else { const c = mat(kind === 'blue' ? '#2456a5' : kind === 'yellow' ? '#eab020' : '#6fbf93', { rough: .5 }); g.add(box(1.5, .75, .06, c, 0, 1.2, L / 2 - .1), box(1.5, .75, .06, c, 0, 1.2, -L / 2 + .1)); for (const s of [-1, 1]) { g.add(box(.05, .7, L - .2, c, s * .73, 1.18, 0)); for (let i = 0; i < 5; i++) g.add(box(.06, 1.05, .06, c, s * .73, 2, -L / 2 + .15 + i * (L - .3) / 4)); } g.add(box(1.75, .08, L, c, 0, 2.55, 0)); for (let i = -1; i < 2; i++) g.add(box(1.2, .08, .4, M.wood, 0, 1.2, i), box(1.2, .4, .05, M.wood, 0, 1.45, i - .2)); }
   bake(g); let a = 0; g.userData.dyn = true; g.L = L; g.load = load; g.roll = d => { a += d / .24; wheels.forEach(w => w.rotation.x = a); }; return g;
+}
+
+/** 把素色零件改用少數幾種共用材質，顏色寫進頂點；之後再 bake，每台機具只剩幾次繪製 */
+const FUSE = new Map();
+export function fuse(root) {
+  const walk = o => { for (const c of o.children) { if (c.userData.dyn) continue; walk(c); const m = c.material; if (!c.isMesh || c.isInstancedMesh || Array.isArray(m) || !m.isMeshStandardMaterial || m.map || m.normalMap || m.bumpMap || m.transparent || m.vertexColors || m.side !== THREE.FrontSide || m.emissive.getHex()) continue;
+    const ro = m.roughness < .42 ? .32 : m.roughness < .68 ? .54 : .82, me = m.metalness > .2 ? .42 : 0, k = ro + '|' + me; let q = FUSE.get(k); if (!q) { q = new THREE.MeshStandardMaterial({ roughness: ro, metalness: me, vertexColors: true }); q.userData.shared = true; FUSE.set(k, q); }
+    const g = c.geometry.clone(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.color.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); c.geometry = g; c.material = q; } }; walk(root); return root;
 }
 
 /* ---------- 靜態合批：同材質合併，大幅減少 draw call ---------- */
 export function bake(root) {
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), by = new Map(), rm = [];
   const walk = o => { for (const c of o.children) { if (c.userData.dyn) continue; if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material) && c.geometry.attributes.uv && !c.morphTargetInfluences) { const k = c.material.uuid + (c.castShadow ? 1 : 0); (by.get(k) || by.set(k, { m: c.material, s: c.castShadow, l: [] }).get(k)).l.push(c); } walk(c); } }; walk(root);
-  for (const { m, s, l } of by.values()) { if (l.length < 2) continue; const gs = l.map(c => { let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); g.morphAttributes = {}; g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld)); return g; }); const g = THREE.mergeGeometries(gs); if (!g) continue; const M0 = new Mesh(g, m); M0.castShadow = s; M0.receiveShadow = true; M0.userData.baked = true; rm.push(...l); root.add(M0); }
+  for (const { m, s, l } of by.values()) { if (l.length < 2) continue; const gs = l.map(c => { let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', ...(m.vertexColors ? ['color'] : [])].includes(n)) g.deleteAttribute(n); g.morphAttributes = {}; g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld)); return g; }); const g = THREE.mergeGeometries(gs); if (!g) continue; const M0 = new Mesh(g, m); M0.castShadow = s; M0.receiveShadow = true; M0.userData.baked = true; rm.push(...l); root.add(M0); }
   for (const c of rm) { if (c.children.length) { const p = c.parent, h = new Group(); h.position.copy(c.position); h.quaternion.copy(c.quaternion); h.scale.copy(c.scale); [...c.children].forEach(k => h.add(k)); p.add(h); } c.parent.remove(c); c.geometry.dispose(); } return root;
 }
 export { THREE };
