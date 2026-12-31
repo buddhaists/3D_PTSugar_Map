@@ -1,5 +1,6 @@
 // 十大秘密徽章牆與 15 題牛刀小試闖關
-import { THREE, box, cyl, cone, sph, torus, plane, group, at, place, mat, M, sign, person, rod, pipe, trees, palms, instanced, canvasTex, screen, steamLoco, wagon, track, rng, KAI, FONT } from '../core/kit.js';
+import { THREE, box, cyl, cone, sph, torus, plane, group, at, place, mat, M, sign, person, rod, pipe, trees, palms, instanced, canvasTex, screen, wagon, track, rng, KAI, FONT } from '../core/kit.js';
+import { steamLoco } from './loco-steam.js';
 import { LEVELS, QUIZ } from '../data/quiz.js';
 let S = {};
 const BX = -13, X0 = -15, X1 = 15, C = '#6b1f2c';

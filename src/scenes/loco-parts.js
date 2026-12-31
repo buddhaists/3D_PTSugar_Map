@@ -1,4 +1,4 @@
-// 內燃機車共用的造型工具：形狀、圓形零件、貼圖分格、儀表與操縱桿。日立牌、溪州牌與德馬牌共用
+// 車頭共用的造型工具：形狀、圓形零件、貼圖分格、儀表與操縱桿。四型車頭共用
 import { THREE, box, cyl as cyl0, sph as ball, group, place, mat, M, rod as rod0, rng, clamp, canvasTex, FONT } from '../core/kit.js';
 
 export const HALF = Math.PI / 2, MAROON = '#6f2430', BROWN = '#77564a', TURQ = '#74b0a3', ORANGE = '#eda02a', EMBLEM = '#d5d7d3';
