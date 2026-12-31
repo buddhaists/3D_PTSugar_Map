@@ -1,7 +1,8 @@
 // 阿緱糖廠辦公廳舍的建築外觀：五棟房舍、門廊、迴廊、荷花池。辦公廳舍、園區全景、文物館、火車場景共用
-// 一號棟依調查研究計畫的測繪圖，見 office-b1.js；其餘平面依歷史建築平面圖，立面依 Google 地圖 360 照片（中庭、五號棟旁、東側廊道三處）與園區空拍照
+// 一、二號棟依調查研究計畫的測繪圖，見 office-b1.js、office-b2.js；其餘平面依歷史建築平面圖，立面依 Google 地圖 360 照片（中庭、五號棟旁、東側廊道三處）與園區空拍照
 // 座標以建築群中心為原點；放進園區時平移 OFFICE（見 data/campus.js）
 import { building1 } from './office-b1.js';
+import { building2 } from './office-b2.js';
 import { THREE, leafBall, cone, sph, torus, box, cyl, plane, group, at, mat, M, sign, roof, gableWall, wall, rod, palms, shrubs, instanced, rng, KAI } from '../core/kit.js';
 export const T = { base: () => mat('#a9a59b', { pattern: 'terrazzo', scale: .8 }), tile: () => mat('#a98a63', { pattern: 'scratch', scale: .9 }), tileG: () => mat('#93a98c', { pattern: 'scratch', scale: .9 }), plaster: () => mat('#ece7da', { pattern: 'plaster', scale: 3 }), roof: () => mat('#625f5a', { pattern: 'rooftile', scale: 2 }) };
 function bld(w, d, h, type, rh, { tile = 1, step = 3.4, mt, gm, base, bh = 1.75, dado } = {}) {
@@ -21,25 +22,15 @@ function corridors(O) {
     const rf = at(roof('gable', L + e0 + e1, 2.5, .66, w ? pale : cr, { over: .4, thick: .05 }), (e1 - e0) / 2, 3.12, 0); g.add(rf, box(L, .16, .13, m, 0, 3.12, 1.1), box(L, .16, .13, m, 0, 3.12, -1.1), box(L, .16, .12, m, 0, 3.66, 0)); O.add(g);
     const n = Math.max(2, Math.round(L / 2.9) + 1), P = (l, u, s, y, o = {}) => l.push({ x: h ? cx + u : cx + s, y, z: h ? cz + s : cz + u, ry: h ? 0 : Math.PI / 2, ...o }); for (let i = 0; i < n; i++) { const u = -L / 2 + .35 + (L - .7) * i / (n - 1); P(q.b, u, 0, 3.06); for (const s of [-1.05, 1.05]) { P(q.p, u, s, 1.8); P(F, u, s, .52); for (const d of [-1, 1]) P(q.y, u + d * .3, s, 2.78, { rz: (h ? -1 : 1) * d * .78 }); } }
   };
-  corr(-45, -4.95, -45, 12.6); corr(-15.35, -4.95, -15.35, 24); corr(-13.9, -6.3, -3.3, -6.3); corr(-14.05, 14.1, 1.4, 14.1); corr(-3, 10.2, 14.5, 10.2, { e1: 1.2 }); corr(15.8, -4.3, 15.8, 15.4); O.add(box(3, .42, 1.6, side, -1.4, .22, 12.2), plane(3, 1.7, cc, -1.4, .435, 12.2));
-  corr(17.1, 14.1, 29, 14.1); corr(29, 14.1, 79.8, 14.1, { w: 1, k: 't' }); corr(49.5, -4.3, 49.5, 12.8, { w: 1, k: 't' }); corr(78.5, -4.3, 78.5, 12.8, { k: 't' });
+  corr(-45, -4.95, -45, 12.6); corr(-15.35, -4.95, -15.35, 24); corr(-13.9, -6.3, -3.3, -6.3); corr(-14.05, 14.1, 1.4, 14.1); corr(-3, 10.2, 14.15, 10.2, { e1: 1.2 }); corr(15.45, -4.95, 15.45, 15.4); O.add(box(3, .42, 1.6, side, -1.4, .22, 12.2), plane(3, 1.7, cc, -1.4, .435, 12.2));
+  corr(16.75, 14.1, 29, 14.1); corr(29, 14.1, 76.4, 14.1, { w: 1, k: 't' }); corr(47.75, -4.95, 47.75, 12.8, { w: 1, k: 't' }); corr(75.1, -4.95, 75.1, 12.8, { k: 't' });
   for (const k in W) O.add(instanced(new THREE.BoxGeometry(.16, 2.75, .16), wood[k], W[k].p), instanced(new THREE.BoxGeometry(.1, .13, 2.5), wood[k], W[k].b, false), instanced(new THREE.BoxGeometry(.07, .84, .07), wood[k], W[k].y, false)); O.add(instanced(new THREE.CylinderGeometry(.16, .26, .24, 4, 1).rotateY(Math.PI / 4), M.concrete, F, false)); return pale;
 }
-/** 廊柱：磁磚拱牆，開口寬 w。r 是圓角半徑，等於半寬時就是半圓拱 */
-function arcade(x0, x1, z, n, { w, r, top, H = 4.05 }) {
-  const L = x1 - x0, s = new THREE.Shape(), bay = L / n, g = group(), st = mat('#a7a498', { pattern: 'terrazzo', scale: 1.2 }), y0 = .42, arch = (p, cx, e) => { const a = cx - w / 2 - e, b = cx + w / 2 + e, R = r + e, t = top + e; p.moveTo(a, y0); p.lineTo(b, y0); p.lineTo(b, t - R); p.absarc(b - R, t - R, R, 0, Math.PI / 2); p.lineTo(a + R, t); p.absarc(a + R, t - R, R, Math.PI / 2, Math.PI); p.lineTo(a, y0); return p; };
-  s.moveTo(0, y0 - .3); s.lineTo(L, y0 - .3); s.lineTo(L, H); s.lineTo(0, H); s.lineTo(0, y0 - .3); for (let i = 0; i < n; i++) s.holes.push(arch(new THREE.Path(), (i + .5) * bay, 0)); const e = new THREE.ExtrudeGeometry(s, { depth: .42, bevelEnabled: false, curveSegments: 10 }); e.translate(0, 0, -.21); const m = new THREE.Mesh(e, mat('#978461', { pattern: 'scratch', scale: .9 })); m.castShadow = m.receiveShadow = true; g.add(m);
-  for (let i = 0; i < n; i++) { const q = arch(new THREE.Shape(), (i + .5) * bay, .1); q.holes.push(arch(new THREE.Path(), (i + .5) * bay, 0)); const t = new THREE.ExtrudeGeometry(q, { depth: .47, bevelEnabled: false, curveSegments: 10 }); t.translate(0, 0, -.235); g.add(new THREE.Mesh(t, st)); }
-  const pw = bay - w; for (let i = 0; i <= n; i++) { const end = i % n === 0; g.add(box((end ? pw / 2 : pw) + .1, .78, .56, st, i * bay + (i ? end ? -pw / 4 : 0 : pw / 4), .78, 0)); if (i % 2 && !end) g.add(cyl(.05, .05, 3.3, M.white, i * bay, 2.35, .28, 8), box(.2, .22, .16, M.white, i * bay, 3.92, .28)); }
-  g.add(box(L, .1, .6, st, L / 2, H + .02, 0)); return at(g, x0, 0, z);
-}
-/** 二號棟南側的拱廊與三、四號棟北側的木柱廊。形式與顏色依 360 照片，開間數依平面圖估計 */
+/** 一號棟廊頂後加的金屬板與三、四號棟北側的木柱廊。形式與顏色依 360 照片，開間數依平面圖估計 */
 function verandas(O, pale) {
   const fl = mat('#b5b0a4', { pattern: 'plaster', scale: 3 }), side = mat('#5f5d56', { pattern: 'concrete', scale: 3 }), deck = (x0, x1, z0, z1) => O.add(box(x1 - x0, .42, z1 - z0, side, (x0 + x1) / 2, .2, (z0 + z1) / 2), plane(x1 - x0, z1 - z0, fl, (x0 + x1) / 2, .42, (z0 + z1) / 2)), tilt = (x0, x1, za, ya, zb, yb, m) => { const d = Math.hypot(zb - za, yb - ya), p = box(x1 - x0, .1, d, m, (x0 + x1) / 2, (ya + yb) / 2, (za + zb) / 2); p.rotation.x = Math.atan2(ya - yb, zb - za); O.add(p); };
   /* 一號棟：測繪時廊道是混凝土平屋頂，空照可見後來加蓋了白色金屬板 */
   tilt(-76.2, -13.8, -6.7, 4.6, -4.75, 4.6, pale);
-  /* 二號棟：半圓拱，鋪瓦屋面一路延伸下來 */
-  deck(16.8, 78, -7.9, -4.3); O.add(arcade(16.8, 79.8, -4.6, 18, { w: 2.1, r: 1.05, top: 3.2 })); tilt(16.4, 79.6, -7.2, 4.74, -4, 4.2, T.roof()); O.add(cyl(.07, .07, 63, M.white, 48, 4.16, -3.95, 8)); O.children.at(-1).rotation.z = Math.PI / 2;
   /* 三、四號棟：上下兩層屋簷，白色木柱與 Y 字撐木，簷口漆白 */
   deck(-72.4, -16.7, 12.6, 16); tilt(-73, -16.5, 16.1, 4.2, 12.1, 3.2, T.roof()); O.add(box(56.5, .18, .08, M.white, -44.75, 3.18, 12.08), box(56.6, .16, .08, M.white, -44.2, 4.36, 14.86), box(55.5, .16, .14, M.white, -44.4, 3.2, 12.95)); const P = [], Y = [], pot = [], leaf = [], r = rng(41); for (let i = 0; i < 18; i++) { const x = -71.9 + i * 3.23; P.push({ x, y: 1.8, z: 12.95 }); for (const d of [-1, 1]) Y.push({ x: x + d * .34, y: 2.86, z: 12.95, rz: -d * .8 }); }
   const wd = mat('#dfe2d2', { rough: .7 }), sl = mat('#f0f1e6', { rough: .7 }); for (let i = 0; i < 9; i++) { const x = -68.5 + i * 6.3; if (Math.abs(x + 45) < 1.6) continue; O.add(box(2.1, 2.7, .1, M.white, x, 1.78, 15.82)); for (const s of [-1, 1]) { O.add(box(.92, 2.5, .08, wd, x + s * .48, 1.7, 15.77)); for (let k = 0; k < 9; k++) O.add(box(.7, .09, .04, sl, x + s * .48, .75 + k * .21, 15.72)); } } O.add(box(54.6, .3, .06, mat('#8b8a82'), -44.2, .6, 15.84));
@@ -68,17 +59,17 @@ function westYard(O, pale) {
 /** 庭園：中庭成排小樹、龍柏、棕櫚、圍籬與黃花。棵數與間距為示意 */
 function gardens(O) {
   const r = rng(77), S = [], D = ['#3f6b38', '#4a7a40', '#35602f'], yard = (x0, x1, z0, z1, nx, nz, s) => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (r() > .1) { const k = s * (.75 + r() * .5); S.push({ x: x0 + (x1 - x0) * (i + .5) / nx + r() - .5, y: k * 1.15, z: z0 + (z1 - z0) * (j + .5) / nz + r() * .8 - .4, s: k, ry: r() * 6, c: D[r() * 3 | 0] }); } };
-  yard(-73, -47.5, -2.4, 11, 5, 3, .72); yard(-42.5, -17, -2.4, 11, 5, 3, .72); yard(18, 47, -2.4, 11, 6, 3, .85); yard(52, 76, -2.4, 11, 5, 3, .85); yard(-71, -47, 29, 37, 5, 2, .6); yard(-42, -17, 29, 37, 5, 2, .6); O.add(instanced(leafBall(.12, 3), mat('#ffffff', { rough: .95, pattern: 'leaf' }), S), instanced(new THREE.CylinderGeometry(.06, .09, 1, 6), mat('#6a5444', { pattern: 'wood' }), S.map(p => ({ x: p.x, y: p.y * .4, z: p.z, s: 1, sy: p.y * .8 })), false));
+  yard(-73, -47.5, -2.4, 11, 5, 3, .72); yard(-42.5, -17, -2.4, 11, 5, 3, .72); yard(17.5, 45, -2.4, 11, 6, 3, .85); yard(50, 73, -2.4, 11, 5, 3, .85); yard(-71, -47, 29, 37, 5, 2, .6); yard(-42, -17, 29, 37, 5, 2, .6); O.add(instanced(leafBall(.12, 3), mat('#ffffff', { rough: .95, pattern: 'leaf' }), S), instanced(new THREE.CylinderGeometry(.06, .09, 1, 6), mat('#6a5444', { pattern: 'wood' }), S.map(p => ({ x: p.x, y: p.y * .4, z: p.z, s: 1, sy: p.y * .8 })), false));
   /* 圓環外側的龍柏與棕櫚 */
   const C = []; for (let i = 0; i < 22; i++) { const a = -.45 + i * .19; C.push({ x: -43.5 + Math.cos(a) * 19.4, y: 1.6, z: -31 + Math.sin(a) * 14.8, s: .95 + r() * .35, ry: r() * 6, c: D[r() * 3 | 0] }); } const cg = leafBall(.12); cg.scale(.85, 1.9, .85); O.add(instanced(cg, mat('#ffffff', { rough: .95, pattern: 'leaf' }), C.filter(p => p.z < -19 && !(Math.abs(p.x + 45) < 5 && p.z > -24))));
   O.add(palms(Array.from({ length: 9 }, (_, i) => { const a = 2.2 + i * .42; return [-43.5 + Math.cos(a) * 12, -31 + Math.sin(a) * 8.3, .5 + r() * .1]; }).concat([[-79.6, 6.2, .75]], Array.from({ length: 7 }, (_, i) => [36 + i * 5.2, -18.6, 1 + r() * .2]))));
   const hd = (x0, x1, z0, z1, h) => { const b = box(x1 - x0, h, z1 - z0, mat('#3f6b33', { pattern: 'leaf', scale: 1.4 }), (x0 + x1) / 2, h / 2, (z0 + z1) / 2); O.add(b); }; hd(-81.4, -80.5, 1, 32, .8); hd(-81.4, -80.5, -4.4, -1, .8); O.add(shrubs([[-78.6, 21.6, 1.5], [-77.6, 22.8, 1.7], [-78.8, 23.8, 1.4], [-77.4, 21.4, 1.3], [-79, 25, 1.3]], '#d9b62a'));
 }
-/** 建築群外觀。回傳 { g, b1, b5 }，b1、b5 的屋頂（rf）可以掀開 */
+/** 建築群外觀。回傳 { g, b1, b2, b5 }，三棟的屋頂（rf）可以掀開 */
 export function officeShell() {
   const O = group();
-    const white = mat('#f1efe7', { pattern: 'whitebrick', scale: 1.4 }), block = mat('#8f928a', { pattern: 'concrete', scale: 3 }), rust = mat('#a5654a', { rough: .9 }), pl3 = mat('#ebe7dc', { pattern: 'plaster', scale: 3 });
-    const b1 = at(building1(), -45, 0, -11.11), b2 = at(bld(60.2, 7.7, 4.6, 'gable', 2.4, { gm: mat('#c08a4c', { pattern: 'plaster', scale: 3 }), dado: [rust, '#a8582c', '#8c4522'] }), 47.6, 0, -11.6), b34 = (x, w) => at(bld(w, 7.7, 4.4, 'hip', 2.3, { tile: 0, mt: pl3 }), x, 0, 19.75), b3 = b34(-30.9, 28.2), b4 = b34(-58.3, 26.6), b5 = at(bld(15.1, 8.1, 7.6, 'hip', 2.3, { tile: 0, base: block, mt: white, bh: 2.5 }), 1, 0, -6.6, Math.PI / 2); O.add(b1, b2, b3, b4, b5); [b1, b5].forEach(b => b.rf.userData.dyn = true);
+    const white = mat('#f1efe7', { pattern: 'whitebrick', scale: 1.4 }), block = mat('#8f928a', { pattern: 'concrete', scale: 3 }), pl3 = mat('#ebe7dc', { pattern: 'plaster', scale: 3 });
+    const b1 = at(building1(), -45, 0, -11.11), b2 = at(building2(), 45.42, 0, -9.94), b34 = (x, w) => at(bld(w, 7.7, 4.4, 'hip', 2.3, { tile: 0, mt: pl3 }), x, 0, 19.75), b3 = b34(-30.9, 28.2), b4 = b34(-58.3, 26.6), b5 = at(bld(15.1, 8.1, 7.6, 'hip', 2.3, { tile: 0, base: block, mt: white, bh: 2.5 }), 1, 0, -6.6, Math.PI / 2); O.add(b1, b2, b3, b4, b5); [b1, b2, b5].forEach(b => b.rf.userData.dyn = true);
     b3.remove(b3.rf); b4.remove(b4.rf); O.add(at(roof('hip', 54.8, 7.7, 2.3, T.roof(), { over: 1 }), -44.2, 4.4, 19.75)); // 三、四號棟共用一道長屋頂，空照可見
     /* 五號棟：白漆磚牆、灰色台基；一樓窗頂有通長的混凝土雨庇，二樓是小方窗 */
     const gls = mat('#48626a', { rough: .12, metal: .35 }); for (const s of [-1, 1]) { O.add(box(1, .13, 14.2, M.concrete, 1 + s * 4.5, 4.35, -6.6), box(5.4, .13, .9, M.concrete, 1, 4.35, -6.6 + s * 7.95)); for (let i = 0; i < 4; i++) { const z = -6.6 + (i - 1.5) * 3.4; O.add(box(.1, 1.3, 1.24, M.white, 1 + s * 4.1, 5.95, z), box(.14, 1.16, 1.1, gls, 1 + s * 4.1, 5.95, z), box(.18, .06, 1.1, M.white, 1 + s * 4.1, 5.95, z)); } for (const x of [-1, 3]) O.add(box(1.2, 1.3, .1, M.white, x, 5.95, -6.6 + s * 7.6), box(1.06, 1.16, .14, gls, x, 5.95, -6.6 + s * 7.6)); }
@@ -92,5 +83,5 @@ export function officeShell() {
     O.add(box(41, .5, 5.6, M.concrete, 50.5, .2, -24.2), box(40.2, .06, 4.8, mat('#2f6670', { rough: .06, metal: .3 }), 50.5, .45, -24.2)); { const r = rng(6), L = [], F = []; for (let i = 0; i < 120; i++) L.push({ x: 31.4 + r() * 38, y: .5, z: -26.2 + r() * 4, s: .5 + r() * .8 }); for (let i = 0; i < 24; i++) F.push({ x: 32 + r() * 37, y: .72, z: -26 + r() * 3.6, s: .7 + r() * .5 }); const lp = new THREE.CircleGeometry(.42, 16, .2, 5.9); lp.rotateX(-Math.PI / 2); O.add(instanced(lp, mat('#4c8a45', { side: 1 }), L), instanced(new THREE.ConeGeometry(.17, .34, 7, 1, true).rotateX(Math.PI), mat('#eda3bd', { side: 1 }), F)); }
     O.add(at(group(box(1.3, 1.5, .3, mat('#8d8880', { pattern: 'granite' }), 0, 1.05, 0), box(1.7, .4, .8, M.concrete, 0, .2, 0), at(sign('屏東甘蔗育種場成立紀念\n民國五十六年', 1.15, 1.3, { vertical: true, bg: '#6f6a62', fg: '#f3e4b8', font: KAI }), 0, 1.05, -.17, Math.PI)), 27.5, 0, -25.8));
   westYard(O, pale); gardens(O);
-  return { g: O, b1, b5 };
+  return { g: O, b1, b2, b5 };
 }

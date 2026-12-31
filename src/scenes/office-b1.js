@@ -11,15 +11,15 @@ const e = p => (p - 53) / 49.4 - .215, SO = [[149, 403], [430, 582], [609, 764],
 const uvs = (g, k) => { if (k) { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) / k, a.getY(i) / k); } return g; };
 const arch = (p, { a, b, top, r = .001 }, y0) => { p.lineTo(a, y0); p.lineTo(a, top - r); p.absarc(a + r, top - r, r, Math.PI, Math.PI / 2, true); p.absarc(b - r, top - r, r, Math.PI / 2, 0, true); p.lineTo(b, y0); };
 /** 一片牆：cuts 是從牆腳開上去的門洞或拱（r 為圓角），holes 是窗洞 */
-function slab(x0, x1, y0, y1, t, m, cuts = [], holes = [], round) {
+export function slab(x0, x1, y0, y1, t, m, cuts = [], holes = [], round) {
   const q = new THREE.Shape(); q.moveTo(x0, y0); [...cuts].sort((a, b) => a.a - b.a).forEach(c => arch(q, c, y0)); q.lineTo(x1, y0); q.lineTo(x1, y1); q.lineTo(x0, y1); q.lineTo(x0, y0);
   for (const [cx, w, y, h] of holes) { const p = new THREE.Path(); p.moveTo(cx - w / 2, y); p.lineTo(cx + w / 2, y); p.lineTo(cx + w / 2, y + h); p.lineTo(cx - w / 2, y + h); p.lineTo(cx - w / 2, y); q.holes.push(p); } if (round) { const p = new THREE.Path(); p.absarc(round[0], round[1], round[2], 0, Math.PI * 2); q.holes.push(p); }
   const g = new THREE.ExtrudeGeometry(q, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); const o = new THREE.Mesh(uvs(g, m.userData.scale), m); o.castShadow = o.receiveShadow = true; return o;
 }
 /** 拱邊的洗石子框 */
-function trim(o0, y0, t, m, k = .1) { const c = { a: o0.a + .015, b: o0.b - .015, top: o0.top - .015, r: Math.max(.02, o0.r - .015) } /* 比牆洞內縮一點，避免兩個面重疊閃爍 */, q = new THREE.Shape(), o = { a: c.a - k, b: c.b + k, top: c.top + k, r: (c.r || 0) + k }; q.moveTo(o.a, y0); arch(q, o, y0); q.lineTo(c.b, y0); q.lineTo(c.b, c.top - c.r); q.absarc(c.b - c.r, c.top - c.r, c.r, 0, Math.PI / 2, false); q.absarc(c.a + c.r, c.top - c.r, c.r, Math.PI / 2, Math.PI, false); q.lineTo(c.a, y0); q.lineTo(o.a, y0); const g = new THREE.ExtrudeGeometry(q, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); const n = new THREE.Mesh(uvs(g, m.userData.scale), m); n.receiveShadow = true; return n; }
+export function trim(o0, y0, t, m, k = .1) { const c = { a: o0.a + .015, b: o0.b - .015, top: o0.top - .015, r: Math.max(.02, o0.r - .015) } /* 比牆洞內縮一點，避免兩個面重疊閃爍 */, q = new THREE.Shape(), o = { a: c.a - k, b: c.b + k, top: c.top + k, r: (c.r || 0) + k }; q.moveTo(o.a, y0); arch(q, o, y0); q.lineTo(c.b, y0); q.lineTo(c.b, c.top - c.r); q.absarc(c.b - c.r, c.top - c.r, c.r, 0, Math.PI / 2, false); q.absarc(c.a + c.r, c.top - c.r, c.r, Math.PI / 2, Math.PI, false); q.lineTo(c.a, y0); q.lineTo(o.a, y0); const g = new THREE.ExtrudeGeometry(q, { depth: t, bevelEnabled: false, curveSegments: 12 }); g.translate(0, 0, -t / 2); const n = new THREE.Mesh(uvs(g, m.userData.scale), m); n.receiveShadow = true; return n; }
 /** 扣掉開口之後剩下的牆段 */
-const solids = (x0, x1, cuts) => { const r = []; let x = x0; for (const c of [...cuts].sort((p, q) => p[0] - q[0])) { if (c[0] - x > .02) r.push([x, c[0]]); x = Math.max(x, c[1]); } if (x1 - x > .02) r.push([x, x1]); return r; };
+export const solids = (x0, x1, cuts) => { const r = []; let x = x0; for (const c of [...cuts].sort((p, q) => p[0] - q[0])) { if (c[0] - x > .02) r.push([x, c[0]]); x = Math.max(x, c[1]); } if (x1 - x > .02) r.push([x, x1]); return r; };
 
 /** 回傳的群組原點在穿堂中央；rf 是可以掀開的屋頂 */
 export function building1() {
