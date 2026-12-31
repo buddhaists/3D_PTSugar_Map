@@ -125,6 +125,7 @@ src/
     campus-sky.js        天空、時刻變化、路燈、螢火蟲與白鷺鷥
     campus-city.js       園區外的街屋、市公所、球場、田地與山脈（簡化示意）
     office-b1.js         一號棟，依調查研究計畫測繪圖的軸線尺寸建模
+    office-b2.js         二號棟，同上
     office-shell.js      辦公廳舍五棟建築與長廊（全景與辦公廳舍共用）
     yard.js              五分車展示區的軌道與車輛（全景與火車場景共用）
     museum-shell.js      文物館一館、二館與連通廊的建築
