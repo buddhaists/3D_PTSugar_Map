@@ -53,7 +53,7 @@ const def = {
     { id: 'around', name: '糖廠的四周', title: '今天，糖廠的四周', cam: [[-210, 150, 250], [40, 0, -10]], text: ['往北走過大馬路，是屏東市公所和台糖冰店。往東是紅土內野的球場，東南邊的大屋頂，是舊紙漿廠一帶的庫房。', '屏東平原的東邊，就是大武山。清晨的時候，太陽會從那個方向升起。', '四周的街屋、田塊和山形，是簡化過的示意。'], panel(c) { c.row(['看大武山的日出', () => { S.hour(4.15, 3); S.base = 0; S.e.fly([-330, 40, 118], [-20, 34, 14], 3); }, 1], ['回到白天', () => S.hour(S.base = 1, 2)]); }, src: '位置依內政部國土測繪中心正射影像（2024）；地名對照 Google 地球' }
   ],
   build(app) {
-    const { engine, audio } = app, mobile = engine.mobile, root = group(), G = {}, all = []; S = { e: engine, glow: '', orthoOn: false, trainOn: true, k: {} };
+    const { engine, audio, voice } = app, mobile = engine.mobile, root = group(), G = {}, all = []; S = { e: engine, glow: '', orthoOn: false, trainOn: true, k: {} };
     const sky = S.sky = buildSky(engine); root.add(sky.dome); const mt = mountains(sky); root.add(mt);
     /* 依高度與位置分組：平面留在地上，其他的分區長高 */
     for (const n of ['flat', 'core', 'yard', 'office', 'ctx', 'veg']) { G[n] = group(); G[n].userData.dyn = true; root.add(G[n]); }
@@ -110,18 +110,24 @@ const def = {
     let paint = () => { };
 
     /* ---------- 開場飛行 ---------- */
-    const bar2 = el('div', { id: 'cine', hidden: true }, el('i'), el('div', { className: 'cap', role: 'status' }, el('p')), el('button', { type: 'button', textContent: '跳過飛行 ✕', onclick: () => S.cut() })), cap = bar2.querySelector('p'); document.body.append(bar2); const esc = e => { if (S.flying && e.code === 'Escape') S.cut(); }; addEventListener('keydown', esc);
+    const bar2 = el('div', { id: 'cine', hidden: true }, el('i'), el('div', { className: 'cap', role: 'status' }, el('p')), el('div', { className: 'ctl' }, el('button', { type: 'button', className: 'vo', onclick: () => { voice.setMuted(!voice.muted); if (voice.muted) hush(); else narrate(); paintVo(); } }), el('button', { type: 'button', textContent: '跳過飛行 ✕', onclick: () => S.cut() }))), cap = bar2.querySelector('p'), vo = bar2.querySelector('.vo'); document.body.append(bar2); const esc = e => { if (S.flying && e.code === 'Escape') S.cut(); }; addEventListener('keydown', esc);
     const camAt = (cam, t, k) => { const p = PATH(t), a = AIM(t); v.set(...p); q.set(...a); if (k > 1) v.sub(q).multiplyScalar(k).add(q); if (v.y < 2) v.y = 2; cam.position.copy(v); cam.up.set(0, 1, 0); cam.lookAt(q); };
+    /* 旁白：念出畫面上的字幕。沒有台灣語音或靜音時只顯示字幕 */
+    const paintVo = () => { vo.hidden = !voice.v; vo.textContent = voice.muted ? '旁白：關' : '旁白：開'; vo.setAttribute('aria-pressed', !voice.muted); };
+    const hush = () => { S.talk = 0; voice.stop(); };
+    const narrate = () => { const s = cap.textContent; if (!S.flying || !s || !voice.v || voice.muted) { S.talk = 0; return; } const my = S.talk = {}; S.over = 0; voice.say(s).then(() => { if (S.talk === my) S.talk = 0; }); };
+    /* 旁白還沒念完就放慢鏡頭，不讓下一句打斷；最多等 8 秒 */
+    const pace = dt => { const i = FILM.findIndex((f, k) => k > S.fi && f[4]), left = (i < 0 ? END + 3 : FILM[i][0] - 2.4) - S.ft, slow = S.talk && S.fi >= 0 ? clamp(left / .8) : 1; if (slow < 1 && (S.over += dt) > 8) S.talk = 0; return S.pace = Math.min(slow, S.pace + dt * 1.5); };
     S.film = () => {
-      if (S.flying) return; app.stopTour?.(); S.release(); document.querySelector('#card').hidden = true; S.gt?.kill(); S.pt?.kill(); S.ht?.kill(); S.flying = 1; S.ft = -1.2; S.fi = -1; S.light(''); S.hol.put(9); S.hol.tw?.kill(); document.body.classList.add('cine'); bar2.hidden = false; cap.textContent = ''; plate(); S.photo(1); S.rise(0); S.train(false); sky.set(1); audio.music?.(true); engine.ride(cam => camAt(cam, Math.max(0, S.ft), cam.aspect < .8 ? 1.32 : 1));
+      if (S.flying) return; app.stopTour?.(); voice.prime(); S.talk = 0; S.pace = 1; S.over = 0; paintVo(); S.release(); document.querySelector('#card').hidden = true; S.gt?.kill(); S.pt?.kill(); S.ht?.kill(); S.flying = 1; S.ft = -1.2; S.fi = -1; S.light(''); S.hol.put(9); S.hol.tw?.kill(); document.body.classList.add('cine'); bar2.hidden = false; cap.textContent = ''; plate(); S.photo(1); S.rise(0); S.train(false); sky.set(1); audio.music?.(true); engine.ride(cam => camAt(cam, Math.max(0, S.ft), cam.aspect < .8 ? 1.32 : 1));
     };
     const filmTick = dt => {
-      if (S.ft < 0 && got < 6 && (S.wait = (S.wait || 0) + dt) < 4) return; const t = S.ft += dt, i = FILM.findLastIndex(f => t >= f[0] - (f[0] ? 2.4 : 0)); if (i !== S.fi && i >= 0) { S.fi = i; if (FILM[i][4]) { cap.classList.remove('on'); setTimeout(() => { if (!S.flying) return; cap.textContent = FILM[i][4]; cap.classList.add('on'); }, 420); } if (i === AT.rise) audio.play('rise'); if (AT.horn.includes(i)) audio.play('whistle'); if (i === AT.sun) S.light('both', false); if (i === AT.off) S.light(''); if (i === AT.tower) S.hol.to(70, 6.5); }
+      if (S.ft < 0 && got < 6 && (S.wait = (S.wait || 0) + dt) < 4) return; const t = S.ft += dt * pace(dt), i = FILM.findLastIndex(f => t >= f[0] - (f[0] ? 2.4 : 0)); if (i !== S.fi && i >= 0) { S.fi = i; if (FILM[i][4]) { cap.classList.remove('on'); setTimeout(() => { if (!S.flying) return; cap.textContent = FILM[i][4]; cap.classList.add('on'); paintVo(); narrate(); }, 420); } if (i === AT.rise) audio.play('rise'); if (AT.horn.includes(i)) audio.play('whistle'); if (i === AT.sun) S.light('both', false); if (i === AT.off) S.light(''); if (i === AT.tower) S.hol.to(70, 6.5); }
       const r = t - 5.6; if (r < S.riseEnd + .4) { S.rise(r); S.photo(1 - clamp((r - 2.4) / 2.6)); sky.dirty = 1; if (r > 4.4) S.train(true); } else { if (S.pv) S.photo(0); if (!L.visible) { S.rise(99); S.train(true); } }
       sky.set(HOUR(clamp(t, 0, END))); if (t > END + 3) S.cut(1);
     };
     S.cut = done => {
-      if (!S.flying) return; S.flying = 0; S.wait = 0; document.body.classList.remove('cine'); bar2.hidden = true; cap.classList.remove('on'); S.rise(99); S.photo(0); S.train(true); S.light(''); S.hol.to(70, .5); audio.music?.(false); const c = engine.cam.position.toArray(), a = AIM(clamp(S.ft, 0, END)); engine.ride(null); engine.cam.position.set(...c); engine.ctl.target.set(...a); S.hour(S.base = done || sky.tod < 1.5 ? 1 : sky.tod % 4, 2.5); engine.fly(HOME[0], HOME[1], 3.2, HOME[2]);
+      if (!S.flying) return; S.flying = 0; hush(); S.wait = 0; document.body.classList.remove('cine'); bar2.hidden = true; cap.classList.remove('on'); S.rise(99); S.photo(0); S.train(true); S.light(''); S.hol.to(70, .5); audio.music?.(false); const c = engine.cam.position.toArray(), a = AIM(clamp(S.ft, 0, END)); engine.ride(null); engine.cam.position.set(...c); engine.ctl.target.set(...a); S.hour(S.base = done || sky.tod < 1.5 ? 1 : sky.tod % 4, 2.5); engine.fly(HOME[0], HOME[1], 3.2, HOME[2]);
       if (done) app.modal('歡迎來到屏東糖廠', el('p', { textContent: '剛才飛過的每一個地方，都可以走進去看。想先做什麼？' }), el('div', { className: 'shr' }, [['走進文物館', () => app.go('museum')], ['試駕五分車', () => app.go('park', 'train')], ['拍一張明信片', () => postcard(app)], ['自己逛', () => { }]].map(([t, f]) => el('button', { type: 'button', className: 'act', textContent: t, onclick: () => { document.querySelector('#dlg').close(); f(); } }))));
     };
     /* 封面後方：沿著空拍視角左右慢慢擺動 */

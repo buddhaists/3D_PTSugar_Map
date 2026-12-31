@@ -20,6 +20,8 @@ class Voice {
   }
   wait(s, k) { return new Promise(r => { const t0 = Date.now(), ms = 900 + s.length * 185 / this.rate; const f = () => k !== this.token ? r(false) : Date.now() - t0 > ms ? r(true) : this.tm = setTimeout(f, 80); f(); }); }
   utter(s, k) { return new Promise(r => { const u = this.u = new SpeechSynthesisUtterance(speakable(s)); u.voice = this.v; u.lang = this.v.lang; u.rate = this.rate; u.pitch = 1.03; let done = 0; const end = ok => { if (done) return; done = 1; clearInterval(g); r(ok); }; const lim = 6000 + s.length * 520 / this.rate, t0 = Date.now(); let began = false; u.onstart = () => { began = true; }; /* 有些環境會不發聲就回報結束，這時改用字幕計時，避免導覽一路跳過 */ u.onend = () => { if (!began && Date.now() - t0 < 300) this.wait(s, k).then(end); else end(true); }; u.onerror = e => { if (e.error === 'canceled' || e.error === 'interrupted') end(false); else this.wait(s, k).then(end); }; const g = setInterval(() => { if (k !== this.token) end(false); else if (Date.now() - t0 > lim) { speechSynthesis.cancel(); end(true); } }, 150); speechSynthesis.speak(u); }); }
+  /** 在點擊當下先送出一句無聲語音；iOS 要這樣才允許稍後自動發聲 */
+  prime() { if (!this.ok || !this.v || this.muted) return; const u = new SpeechSynthesisUtterance('。'); u.voice = this.v; u.lang = this.v.lang; u.volume = 0; speechSynthesis.speak(u); }
   setMuted(m) { this.muted = m; localStorage.ptMute = m ? '1' : '0'; if (m && this.ok) speechSynthesis.cancel(); }
   setRate(r) { this.rate = r; localStorage.ptRate = r; }
 }
