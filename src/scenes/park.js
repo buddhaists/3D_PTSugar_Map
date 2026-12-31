@@ -21,10 +21,10 @@ const spec = (key, rows) => (c, app) => { c.table(rows); c.row(['試駕這一型
 const HITACHI_VIEW = { drive: ['司機座位', [-.52, 2.52, -2.08], [-.36, 2.36, -1]], dash: ['儀表板', [-.05, 2.52, -2.02], [0, 2.39, -1.27]], all: ['整個駕駛艙', [.74, 2.6, -2.46], [-.18, 2, -1.4]], left: ['手煞車與煞車閥', [.06, 2.56, -2.2], [.52, 1.84, -1.3]], right: ['電線與繼電器', [-.42, 2.42, -1.78], [-.58, 1.72, -1.06]], back: ['往後看', [-.5, 2.5, -1.75], [-.38, 2.44, -3]] };
 const CABS = { xizhou: { view: XIZHOU_VIEW, parts: XIZHOU_PARTS }, hitachi: { view: HITACHI_VIEW, parts: HITACHI_PARTS }, diema: { view: DIEMA_VIEW, parts: DIEMA_PARTS }, steam: { view: STEAM_VIEW, parts: STEAM_PARTS } };
 /** 展示中車頭的「走進駕駛艙」按鈕 */
-const cabSeg = (key, note) => (c, app) => { S.vseg = c.seg('走進駕駛艙', [['', '在車外看'], ...Object.entries(CABS[key].view).map(([k, v]) => [k, v[0]])], '', k => k ? S.view(S.show[key], k) : S.release()); winRow(c, () => S.show[key], Object.keys(WINS).filter(k => S.show[key].wins.some(w => w.kind === k))); c.note(note + (key === 'steam' ? '側面是沒有玻璃的大開口，後窗有鐵欄杆，都不能開關。' : '')); };
-/** 開關窗戶的按鈕：沒有全開就先打開，已經全開就關上 */
-const WINS = { front: '前窗', side: '側窗', back: '後窗' };
-const winRow = (c, o, kinds = Object.keys(WINS)) => { c.title('打開或關上窗戶（也可以直接點窗戶）'); c.row(...kinds.map(k => ['開關' + WINS[k], () => S.openAll(o(), k)])); };
+const cabSeg = (key, note) => (c, app) => { S.vseg = c.seg('走進駕駛艙', [['', '在車外看'], ...Object.entries(CABS[key].view).map(([k, v]) => [k, v[0]])], '', k => k ? S.view(S.show[key], k) : S.release()); winRow(c, () => S.show[key], Object.keys(WINS).filter(k => S.show[key].wins.some(w => w.kind === k))); c.note(note + (key === 'steam' ? '側面是大開口，沒有車門也沒有玻璃；後窗有鐵欄杆，不能打開。' : '')); };
+/** 開關門窗的按鈕：沒有全開就先打開，已經全開就關上 */
+const WINS = { front: '前窗', side: '側窗', back: '後窗', door: '車門' };
+const winRow = (c, o, kinds = Object.keys(WINS)) => { c.title('打開或關上門窗（也可以直接點）'); c.row(...kinds.map(k => ['開關' + WINS[k], () => S.openAll(o(), k)])); };
 const leaveCab = () => () => { S.vseg = null; S.release(); };
 const HOME = [[-98, 118, 128], [-98, 0, 20]];
 const zoneCam = z => { const s = z[0] === 3 ? 1.35 : 1; return [[z[2][0] - 14 * s, 24 * s, z[2][1] + 30 * s], [z[2][0], .5, z[2][1]]]; };
@@ -84,9 +84,9 @@ const def = {
       if (host && host !== o) host.parts.visible = false; host = o; o.parts.visible = true; S.riding = o === S.show[o.cabKey] ? 3 : 1; if (moving) { eye.a += engine.yaw; eye.b += engine.pitch; to.a = eye.a + Math.atan2(Math.sin(to.a - eye.a), Math.cos(to.a - eye.a)); gsap.to(eye, { ...to, duration: 1.1, ease: 'power2.inOut' }); } else Object.assign(eye, to);
       engine.ride((cam, yaw, pitch) => { o.localToWorld(E1.set(eye.x, eye.y, eye.z)); cam.position.copy(E1); cam.rotation.set(eye.b + pitch, o.rotation.y + eye.a + rear + yaw, 0, 'YXZ'); }, 16);
     };
-    /* 窗戶：點一下打開，再點一下關上。離得遠時，點車頭仍然是飛過去 */
+    /* 門窗：點一下打開，再點一下關上。離得遠時，點車頭仍然是飛過去 */
     const hit0 = new THREE.MeshBasicMaterial({ visible: false }), wide = w => (w.goal ?? w.v) < .9, swing = (w, v) => { w.goal = v; gsap.killTweensOf(w); gsap.to(w, { v, duration: 1.1, ease: 'power2.inOut', onUpdate: () => w.set(w.v) }); };
-    S.openAll = (o, k) => { const l = o.wins.filter(w => w.kind === k), v = l.some(wide) ? 1 : 0; if (!l.length) return app.toast(k === 'side' ? '<b>352 號沒有側窗</b>側面是一個大開口，風可以直接吹進來' : '<b>這扇窗不能打開</b>352 號的後窗外面有鐵欄杆'); l.forEach(w => swing(w, v)); audio.play('thud'); app.toast(`<b>${WINS[k]}${v ? '打開了' : '關上了'}</b>`); };
+    S.openAll = (o, k) => { const l = o.wins.filter(w => w.kind === k), v = l.some(wide) ? 1 : 0; if (!l.length) return app.toast(k === 'door' ? '<b>352 號沒有車門</b>側面是一個大開口，司機直接踩著踏板上車' : k === 'side' ? '<b>352 號沒有側窗</b>側面是一個大開口，風可以直接吹進來' : '<b>這扇窗不能打開</b>352 號的後窗外面有鐵欄杆'); l.forEach(w => swing(w, v)); audio.play('thud'); app.toast(`<b>${WINS[k]}${v ? '打開了' : '關上了'}</b>`); };
     for (const key in CABS) for (const o of [L[key], S.show[key]]) for (const w of o.wins) { const far = o.userData.click, b = at(new THREE.Mesh(new THREE.BoxGeometry(...w.hit[1]), hit0), ...w.hit[0]), go = () => { if (engine.cam.position.distanceTo(o.position) > 14) return far(); const v = wide(w) ? 1 : 0; swing(w, v); audio.play('thud'); app.toast(`<b>${w.name}${v ? '打開了' : '關上了'}</b>`); app.say(w.say[v]); }; o.add(b); for (const m of [b, ...w.move]) engine.onClick(m, go, '開關' + w.name); }
     const leave = () => { if (host) { host.parts.visible = false; host = null; } };
     S.cab = () => S.view(L[S.key], 'drive');

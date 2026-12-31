@@ -3,7 +3,7 @@
 // 儀表與把手的用途多數是推測，見 README「資料的限制」
 // 座標：車頭（引擎蓋）朝 +z，左側是 +x，軌面高 .23，車架上緣 DECK
 import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
-import { HALF, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, nm, decal, disc, cut, WING, OVAL, ballLever, drawNo, drawWing, drawLens, headlamp, hungWin, slideWin, knuckle } from './loco-parts.js';
+import { HALF, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, nm, decal, disc, cut, WING, OVAL, ballLever, drawNo, drawWing, drawLens, headlamp, hungWin, slideWin, swingDoor, knuckle } from './loco-parts.js';
 
 const L = 5.54, FRONT = L / 2, REAR = -L / 2, DECK = 1.07, TAN = '#dc9638', RED = '#c3222e', RUST = '#c57f33';
 const HW = .8, HS = 2.17, HOOD = 2.3, HZ0 = -.71, HZ1 = 2.58, CW = 1.07, CZ1 = HZ0, CZ0 = -2.74, EAVE = 3.02, ROOF = 3.18;
@@ -116,8 +116,8 @@ function shell(g, A) {
     g.add(plate(rr(s * .87, 1.63, .27, .62, .025, THREE.Shape), [], .035, K, 0, 0, CZ0 - .035), plate(rr(s * .87, 1.63, .22, .57, .02, THREE.Shape), [], .012, RB, 0, 0, CZ0 - .046), zcyl(.082, .02, lens, s * .87, 1.16, CZ0 - .01, 24), zcyl(.055, .02, lens, s * .87, 1.16, CZ0 - .022, 20, .078), zcyl(.04, .04, lens, s * 1.005, 2.925, CZ0 - .014, 18)); 
   }
   /* 車門：左門關著，右門往內推開、靠在後牆上 */
-  const door = o => { const h = [rr(0, 2.64, .42, .62, .09)]; o.add(plate(rr(0, 2.035, .55, 1.86, .01, THREE.Shape), h, .018, B, 0, 0, 0), plate(rr(0, 2.035, .55, 1.86, .01, THREE.Shape), [rr(0, 2.64, .42, .62, .09)], .012, IN, 0, 0, -.013), plate(rr(0, 2.64, .46, .66, .11, THREE.Shape), [rr(0, 2.64, .38, .58, .07)], .045, RB, 0, 0, -.019), box(.55, .026, .004, K, 0, 2.112, .019), box(.55, .05, .004, K, 0, 2.045, .019), decal(A, 'd_warn', .33, .19, 0, 1.93, .0225)); const gl = box(.4, .6, .006, M.glass, 0, 2.64, .004); gl.castShadow = false; o.add(gl, box(.05, .03, .05, B, -.2, 1.84, .03), place(box(.02, .1, .02, B), -.2, 1.8, .06)); return o; };
-  g.add(place(door(group()), CW - .05, 0, DZ, 0, HALF), place(door(group()), -.74, 0, CZ0 + .075));
+  const door = (o, s) => { const h = [rr(0, 2.64, .42, .62, .09)]; o.add(plate(rr(0, 2.035, .55, 1.86, .01, THREE.Shape), h, .018, B, 0, 0, 0), plate(rr(0, 2.035, .55, 1.86, .01, THREE.Shape), [rr(0, 2.64, .42, .62, .09)], .012, IN, 0, 0, -.013), plate(rr(0, 2.64, .46, .66, .11, THREE.Shape), [rr(0, 2.64, .38, .58, .07)], .045, RB, 0, 0, -.019), box(.55, .026, .004, K, 0, 2.112, .019), box(.55, .05, .004, K, 0, 2.045, .019), decal(A, 'd_warn', .33, .19, 0, 1.93, .0225)); const gl = box(.4, .6, .006, M.glass, 0, 2.64, .004); gl.castShadow = false; o.add(gl, box(.05, .03, .05, B, s * -.2, 1.84, .03), place(box(.02, .1, .02, B), s * -.2, 1.8, .06), box(.04, .09, .03, B, s * -.2, 1.82, -.025)); return o; };
+  for (const s of [1, -1]) swingDoor(g, door(group(), s), { s, x: CW - .05, y: 2.03, z: DZ, w: .55, h: 1.86, back: CZ0 + .075, v: s > 0 ? 0 : 1 });
 
   /* 車頂 */
   const rf = poly([[-CW - .035, EAVE - .03], [-CW + .2, ROOF], [CW - .2, ROOF], [CW + .035, EAVE - .03], [CW + .03, EAVE - .055], [CW - .206, ROOF - .025], [-CW + .206, ROOF - .025], [-CW - .03, EAVE - .055]]);

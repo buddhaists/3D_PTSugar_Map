@@ -2,7 +2,7 @@
 // 依據：802 號現場照片（編號、排氣管、一黃二白的頭燈）與同型 853 號近照（駕駛艙、儀表板、車尾、走行部）
 // 座標：車頭（引擎蓋）朝 +z，軌面高 .23，車架上緣 1.05
 import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
-import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, LITE, setLite, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, OVAL, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, hungWin, slideWin, louverV, driverSeat } from './loco-parts.js';
+import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, LITE, setLite, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, OVAL, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, hungWin, slideWin, slideDoor, louverV, driverSeat } from './loco-parts.js';
 
 const L = 5.3, FRONT = L / 2, REAR = -L / 2;
 const DECK = 1.05, HOOD = 2.24, HZ0 = -1.02, HZ1 = 2.44, HW = .78, CW = .92, CZ0 = -2.6, CZ1 = -1.02; // 引擎蓋與駕駛室範圍
@@ -93,8 +93,8 @@ function shell(g, A, no) {
     if (no) { const e = X + s * .009, ry = s * HALF; g.add(box(.012, .15, .3, K, X + s * .002, 1.7, -1.46), decal(A, 'no', .3, .14, e, 1.7, -1.46, ry)); }
     const e = X + s * .008, ry = s * HALF; g.add(cut(A, 'wing', WING, .25, .13, e, 1.51, -1.46, ry), cut(A, 'round', OVAL, .08, .08, e, 1.37, -1.46, ry), cut(A, 'oval', OVAL, .25, .143, e, 1.2, -1.46 + .12, ry));
   }
-  // 左側車門關著，右側車門推到窗後，看得到駕駛艙
-  const dr = () => poly([[-2.47, DECK + .03], [-1.93, DECK + .03], [-1.93, 2.78], [-2.47, 2.78]]), dh = () => [rr(-2.2, 2.38, .34, .62, .07)]; g.add(side(dr(), dh(), .012, H, .885), side(dr(), dh(), .012, T, .872), box(.01, .68, .4, M.glass, .885, 2.38, -2.2), box(.008, .77, .54, B, .899, 1.455, -2.2), box(.009, .11, .54, W, .9, 1.895, -2.2), box(.03, .12, .025, K, .915, 1.75, -1.98));
+  // 滑門：左側關著，右側推到窗後，看得到駕駛艙
+  const dr = () => poly([[-2.47, DECK + .03], [-1.93, DECK + .03], [-1.93, 2.78], [-2.47, 2.78]]), dh = () => [rr(-2.2, 2.38, .34, .62, .07)]; for (const s of LITE ? [1] : [1, -1]) slideDoor(g, [side(dr(), dh(), .012, H, s > 0 ? .885 : -.897), side(dr(), dh(), .012, T, s > 0 ? .872 : -.884), box(.01, .62, .34, M.glass, s * .885, 2.38, -2.2), box(.008, .77, .54, B, s * .899, 1.455, -2.2), box(.009, .11, .54, W, s * .9, 1.895, -2.2), box(.016, .12, .025, K, s * .908, 1.75, -1.98), box(.02, .1, .03, K, s * .864, 1.75, -1.98)], { s, x: s * .89, y: 1.93, z: -2.2, w: .54, h: 1.7, len: .52, v: s > 0 ? 0 : 1 });
 
   /* 弧形車頂 */
   const roof = (w, y, t, d) => { const s = poly([[-w, y - .07], [-w + .02, y + .02]]); s.quadraticCurveTo(0, y + .31, w - .02, y + .02); s.lineTo(w, y - .07); s.lineTo(w - .025, y - .07); s.lineTo(w - .04, y); s.quadraticCurveTo(0, y + .31 - t * 2, -w + .04, y); s.lineTo(-w + .025, y - .07); return s; };
