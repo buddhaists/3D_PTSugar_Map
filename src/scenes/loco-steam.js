@@ -3,7 +3,7 @@
 // 閥門與把手的用途多數是推測，見 README「資料的限制」
 // 座標：車頭（煙囪）朝 +z，左側是 +x，軌面高 .23，駕駛艙地板 DECK
 import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
-import { HALF, MAROON, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, nm, decal, disc, cut, WING, OVAL, drawNo, drawWing } from './loco-parts.js';
+import { HALF, MAROON, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, nm, decal, disc, cut, WING, OVAL, drawNo, drawWing, addWin } from './loco-parts.js';
 
 const FRONT = 2.7, REAR = -2.72, DECK = 1.08, HW = .95, TT = 2.1, TB = 1.3, TZ = 2.03, PZ = -1.46; // 水櫃上緣、下緣、前端、側板後緣
 const BY = 1.82, BR = .47, CZ1 = -.62, CZ0 = -2.1, EAVE = 2.9, ARC = 2.356, BT = 2.24, BZ = -1.87; // 鍋爐、駕駛室、煤水櫃
@@ -109,7 +109,8 @@ function shell(g, A) {
   const bore = new THREE.Path(); bore.absarc(0, BY, BR + .008, 0, 6.2832, false); // 鍋爐穿過前牆
   add(plate(end(DECK), [win(-wx), win(wx), bore], .02, B, 0, 0, CZ1), plate(end(BT), [win(-wx, .3, .5), win(wx, .3, .5), rr(0, 2.52, .6, .54, .02)], .02, mat('#34363a', { rough: .45 }), 0, 0, CZ0));
   for (const s of [-1, 1]) {
-    Rv.push(...line([s * .4, 2.42, CZ1 + .022], [s * .4, 2.98, CZ1 + .022], .1)); { const p = box(.33, .46, .006, fog, s * wx, 2.56, CZ1 + .008); p.castShadow = false; add(p); const q = box(.3, .5, .006, fog, s * wx, 2.56, CZ0 + .01); q.castShadow = false; add(q); }
+    Rv.push(...line([s * .4, 2.42, CZ1 + .022], [s * .4, 2.98, CZ1 + .022], .1)); { const p = box(.29, .42, .006, fog); p.castShadow = false; const w = group(p, plate(rr(0, 0, .325, .455, .065, THREE.Shape), [rr(0, 0, .27, .4, .05)], .018, K, 0, 0, -.009)); w.userData.dyn = w.userData.keep = true; w.position.set(s * wx, 2.56, CZ1 + .006);
+      addWin(g, { kind: 'front', name: '前窗', say: ['前窗關起來了。鍋爐把視線擋住，司機只能從左右兩扇小窗往前看。', '前窗轉開了。整片窗框會繞著中間的直軸轉動，讓風吹進又熱又窄的駕駛艙。'], hit: [[s * wx, 2.56, CZ1], [.35, .48, .07]], v: .14, move: [w], set: v => { w.rotation.y = s * 1.4 * v; } }); const q = box(.3, .5, .006, fog, s * wx, 2.56, CZ0 + .01); q.castShadow = false; add(q); }
     add(plate(rr(s * wx, 2.56, .39, .52, .09, THREE.Shape), [win(s * wx)], .015, K, 0, 0, CZ1 + .02), plate(rr(s * wx, 2.56, .35, .55, .08, THREE.Shape), [win(s * wx, .3, .5)], .015, K, 0, 0, CZ0 - .015));
     for (let i = 0; i < 5; i++) { const x = s * wx + (i - 2) * .052; add(pipe([[x, 2.8, CZ0 - .02], [x, 2.76, CZ0 - .05], [x, 2.36, CZ0 - .05], [x, 2.32, CZ0 - .02]], .0065, K, 6)); } // 後窗外的五支護欄
     for (const [z, d, w] of [[CZ1 + .02, 1, .4], [CZ0, -1, .38]]) { add(place(box(w, .012, .2, K), s * wx, 2.84, z + d * .09, d * .35)); for (const e of [-1, 1]) add(place(plate(poly([[0, 0], [.17, -.05], [.19, -.2], [.08, -.33], [0, -.36]]), [], .01, K), s * wx + e * w / 2 - (d > 0 ? .005 : -.005), 2.845, z, 0, d > 0 ? -HALF : HALF)); } // 遮陽罩
@@ -183,7 +184,7 @@ function interior(G, A, fire) {
   add(box(1.86, .012, 1.72, tar('floor', '#4a4f57', .6, 4, 2600), 0, Y + .002, F + .86), box(1.3, .003, .008, hole, .1, Y + .01, 1.62)); { const p = poly([[.08, 0], [.14, .018], [.27, .012], [.4, .03], [.28, .035], [.13, .03]]); const q = plate(p, [], .003, mat('#6d5f36', { rough: .9 })); q.rotation.x = HALF; q.position.set(0, Y + .012, 1.4); add(q); } // 地板銹破的裂口
   const wall = new THREE.Shape(); wall.moveTo(-.915, Y); for (let i = 0; i <= 16; i++) { const x = .915 * (i / 8 - 1); wall.lineTo(x, arcY(x) - .004); } wall.lineTo(.915, Y); const bore = new THREE.Path(); bore.absarc(0, 1.8, .47, 0, 6.2832, false); add(plate(wall, [rr(-.64, 2.56, .34, .47, .07), rr(.64, 2.56, .34, .47, .07), bore], .006, W, 0, 0, F));
   { const a = Math.asin(.95 / (ARC - .006)), q = new THREE.Mesh(new THREE.CylinderGeometry(ARC - .006, ARC - .006, CZ1 - CZ0, 18, 1, true, -a, a * 2), tar('roof', '#6a6055', .5, 120, 1600)); q.material.side = THREE.BackSide; q.receiveShadow = true; q.rotation.x = -HALF; q.position.set(0, EAVE + .2 - ARC, (F - CZ0) / 2); add(q); }
-  for (const s of [-1, 1]) { add(box(.012, .6, .045, Kd, s * .4, 2.64, F + .02), box(.045, .6, .008, W, s * .425, 2.64, F + .01), box(.006, .8, .03, W, s * .9, 2.5, F + .02)); Rv.push(...line([s * .435, 2.38, F + .016], [s * .435, 2.9, F + .016], .085)); add(plate(rr(s * .64, 2.56, .4, .53, .09, THREE.Shape), [rr(s * .64, 2.56, .31, .44, .06)], .012, Kd, 0, 0, F + .007)); Rv.push(...[[-.18, .2], [.18, .2], [-.18, 0], [.18, 0], [-.18, -.2], [.18, -.2], [0, .245], [0, -.245]].map(([a, b]) => [s * .64 + a, 2.56 + b, F + .02])); add(box(.1, .035, .02, mat('#5a4236', { rough: .8 }), s * .64, 2.265, F + .018), box(.5, .03, .03, W, s * .68, 2.13, F + .02)); Rv.push(...line([s * .47, 2.13, F + .037], [s * .88, 2.13, F + .037], .08), ...line([s * .6, 1.2, F + .008], [s * .6, 2.05, F + .008], .075)); }
+  for (const s of [-1, 1]) { add(box(.012, .6, .045, Kd, s * .4, 2.64, F + .02), box(.045, .6, .008, W, s * .425, 2.64, F + .01), box(.006, .8, .03, W, s * .9, 2.5, F + .02)); Rv.push(...line([s * .435, 2.38, F + .016], [s * .435, 2.9, F + .016], .085)); add(plate(rr(s * .64, 2.56, .4, .53, .09, THREE.Shape), [rr(s * .64, 2.56, .34, .47, .07)], .012, Kd, 0, 0, F + .007)); Rv.push(...[[-.18, .2], [.18, .2], [-.18, 0], [.18, 0], [-.18, -.2], [.18, -.2], [0, .245], [0, -.245]].map(([a, b]) => [s * .64 + a, 2.56 + b, F + .02])); add(box(.1, .035, .02, mat('#5a4236', { rough: .8 }), s * .64, 2.265, F + .018), box(.5, .03, .03, W, s * .68, 2.13, F + .02)); Rv.push(...line([s * .47, 2.13, F + .037], [s * .88, 2.13, F + .037], .08), ...line([s * .6, 1.2, F + .008], [s * .6, 2.05, F + .008], .075)); }
   for (let i = 0; i <= 20; i++) { const x = .86 * (i / 10 - 1); Rv.push([x, arcY(x) - .05, F + .01]); }
   for (const [x, y, r] of [[-.27, 2.77, .012], [-.28, 2.74, .006], [-.2, 2.7, .007], [.2, 2.77, .008], [-.13, 2.59, .005], [.13, 2.71, .009], [-.3, 2.4, .026], [-.16, 2.48, .015], [-.47, 2.36, .009], [.34, 2.73, .008]]) add(zcyl(r, .002, day, x, y, F + .0085, 10)); // 牆上的小破洞，光從外面透進來
   add(box(1.84, .3, .015, W, 0, Y + .15, F + .105), box(1.84, .015, .11, W, 0, Y + .3, F + .055)); // 牆腳：水櫃在這裡往下轉彎
@@ -270,8 +271,6 @@ export const STEAM_PARTS = [
   ['手煞車的立柱', '這根粗柱子從地板站起來，裡面的螺桿連到車底下的煞車。', [.68, 1.65, -1.2], [.13, 1.1, .13]],
   ['注油器', '這個有圓蓋的鐵箱推測是注油器，裡面裝機油，再用細管子送到汽缸，讓零件滑順不磨損。', [.7, 1.83, -.79], [.28, .3, .24]],
   ['腳踏開關', '爐門下面有一塊往旁邊伸出的鐵踏板。推測是用腳踩的，兩手拿著鏟子時，也能操作爐子。', [-.12, 1.2, -(H + .15)], [.38, .2, .12]],
-  ['前窗', '鍋爐把視線擋住了，司機只能從左右兩扇小窗往前看。玻璃已經變成霧霧的。', [.64, 2.56, -(F + .01)], [.36, .48, .02]],
-  ['前窗', '鍋爐把視線擋住了，司機只能從左右兩扇小窗往前看。玻璃已經變成霧霧的。', [-.72, 2.56, -(F + .01)], [.24, .48, .02]],
   ['透光的小洞', '牆上這些亮亮的小點是破洞，陽光從外面照進來。有些是原本的螺絲孔，有些是生鏽造成的。', [.25, 2.72, -(F + .01)], [.14, .16, .02]],
   ['剝落的車頂', '黑漆一片一片翹起來，露出裡面的紅色底漆。紅色底漆可以防止鐵生鏽。', [0, 3.06, -.95], [1.3, .05, .5]],
   ['車頂的斜板', '車頂掛著一塊斜斜的大板子。推測是通風口的蓋子，它的用途還要到現場確認。', [.02, 2.85, -1.78], [1.1, .2, .6]],

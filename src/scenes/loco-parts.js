@@ -1,5 +1,5 @@
 // 車頭共用的造型工具：形狀、圓形零件、貼圖分格、儀表與操縱桿。四型車頭共用
-import { THREE, box, cyl as cyl0, sph as ball, group, place, mat, M, rod as rod0, rng, clamp, canvasTex, FONT } from '../core/kit.js';
+import { THREE, box, cyl as cyl0, sph as ball, group, place, mat, M, rod as rod0, rng, clamp, canvasTex, fuse, bake, FONT } from '../core/kit.js';
 
 export const HALF = Math.PI / 2, MAROON = '#6f2430', BROWN = '#77564a', TURQ = '#74b0a3', ORANGE = '#eda02a', EMBLEM = '#d5d7d3';
 
@@ -67,3 +67,19 @@ export function louverV(g, zf, gw, { B, W, H }, y0 = 1.2, h0 = .86, e = 1.45) { 
 export function knuckle(g, z, d) { const K = M.black; const c = new THREE.Group(), jaw = poly([[-.13, 0], [.12, 0], [.15, .1], [.15, .2], [.09, .24], [.05, .17], [-.01, .13], [-.06, .17], [-.06, .25], [-.13, .28], [-.17, .2], [-.17, .08]]), kn = poly([[.02, .13], [.14, .17], [.13, .27], [.04, .3], [-.01, .26], [.05, .22]]), J = plate(jaw, [], .2, K), Q = plate(kn, [], .17, M.iron); place(J, 0, .84, 0, HALF); place(Q, 0, .825, 0, HALF); c.add(box(.15, .15, .24, K, 0, .74, -.08), J, Q, cyl(.022, .022, .26, M.iron, .1, .75, .2, 12), cyl(.034, .034, .02, K, .1, .885, .2, 12), rod([-.1, .88, .05], [-.42, .9, .02], .01, K, 6)); place(c, 0, 0, z, 0, d > 0 ? 0 : Math.PI); g.add(c); }
 /** 司機座椅，y0 是地板高度 */
 export function driverSeat(y0) { const g = group(); const V = mat('#6fbdb0', { rough: .38 }), seat = rr(0, 0, .4, .38, .13, THREE.Shape), sg = new THREE.ExtrudeGeometry(seat, { depth: .07, bevelEnabled: true, bevelThickness: .025, bevelSize: .02, bevelSegments: 4, curveSegments: 8 }), st = new THREE.Mesh(sg, V); st.castShadow = st.receiveShadow = true; g.add(place(st, 0, 1.56, 0, -HALF)); const bk = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(0, 0, .36, .26, .07, THREE.Shape), { depth: .035, bevelEnabled: true, bevelThickness: .014, bevelSize: .014, bevelSegments: 3, curveSegments: 6 }), V); bk.castShadow = true; g.add(place(bk, 0, 1.88, .26, -.1)); for (const s of [-1, 1]) g.add(pipe([[s * .1, 1.53, .13], [s * .1, 1.52, .28], [s * .1, 1.6, .34], [s * .1, 1.86, .31]], .012, mat(TURQ, { rough: .55 }), 8)); g.add(cyl(.03, .03, .4, mat('#609b8f', { rough: .6 }), 0, 1.33, 0, 16), cyl(.045, .05, .05, mat(TURQ, { rough: .55 }), 0, 1.49, 0, 16)); for (let i = 0; i < 4; i++) g.add(place(box(.045, .025, .24, mat(TURQ, { rough: .55 })), Math.sin(i * HALF + .4) * .12, y0 + .02, Math.cos(i * HALF + .4) * .12, 0, i * HALF + .4)); return g; }
+
+/* ---------- 可以開關的窗戶 ----------
+   每輛車的窗戶列在 g.wins：kind 是 front、side、back，v 是打開的程度（0 關、1 全開），set(v) 改變位置 */
+/** 可動的零件組；keep 讓展示中的車頭合批時也保留它 */
+const live = (...c) => { const o = group(...c); o.userData.dyn = o.userData.keep = true; return o; };
+/** 撐桿、旋鈕和推拉窗很細，不投影，省下陰影的繪製次數 */
+const thin = o => { o.traverse(c => { c.castShadow = false; }); return o; };
+/** hit 是點選範圍 [中心, 大小]；move 裡的零件都會動，也都可以點 */
+export function addWin(g, { kind, name, say, hit, v, move, set }) { for (const o of move) { o.traverse(c => { if (c.userData.keep) { fuse(c); bake(c); } }); g.add(o); } const w = { kind, name, say, hit, move, v, set(q) { w.v = q; set(q); } }; (g.wins ||= []).push(w); w.set(v); return w; }
+/** 上掀窗：F 的原點在上緣鉸鏈，d 是車頭（1）或車尾（-1）方向。撐桿下端固定在窗框 [離中心, 高度, 前後]，上端接在離鉸鏈 len 的地方 */
+export function hungWin(g, F, { x, y, z, d, max, open, w, h, m, foot: [fx, fy, fz], len, r = .01, sleeve = [.5, .014], knob, at: kn = .5 }) {
+  const [sl, sr] = sleeve, W = live(...F.children), P = live(), S = live(...[-1, 1].flatMap(e => [rod([e * fx, 0, 0], [e * fx, 1, 0], r, m, 7), rod([e * fx, 0, 0], [e * fx, sl, 0], sr, m, 8)])), K = live(...(knob ? [-1, 1].flatMap(knob) : [])); W.position.set(x, y, z); P.position.set(x, fy, fz); P.add(S); if (knob) P.add(K);
+  thin(P); return addWin(g, { kind: d > 0 ? 'front' : 'back', name: d > 0 ? '前窗' : '後窗', say: ['窗戶關起來了，風和雨就進不來。', '窗戶往外掀開了。鉸鏈在上面，兩邊的撐桿把窗戶撐住，涼風就能吹進駕駛艙。'], hit: [[x, y - h / 2, z - d * .02], [w, h, .07]], v: open / max, move: [W, P], set(v) { const a = max * v, dy = y - Math.cos(a) * len - fy, dz = z + d * Math.sin(a) * len - fz, L = Math.hypot(dy, dz); W.rotation.x = -d * a; P.rotation.x = Math.atan2(dz, dy); S.scale.y = L; K.position.y = L * kn; } });
+}
+/** 側面推拉窗：pane 沿車長方向從 z0（關）滑到 z1（開） */
+export function slideWin(g, pane, { x, y, z, w, h, z0, z1, v }) { const o = thin(live(...pane)); return addWin(g, { kind: 'side', name: '側窗', say: ['側窗關起來了。', '側窗往後推開了。這種窗戶在軌道上左右滑動，不會伸到車外，經過樹木或月台也不會撞到。'], hit: [[x, y, z], [.08, h, w]], v, move: [o], set: q => { o.position.z = z0 + (z1 - z0) * q; } }); }

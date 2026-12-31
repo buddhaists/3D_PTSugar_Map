@@ -3,7 +3,7 @@
 // 儀表箱斜面、座椅、手煞車輪與窗邊齒條參考同型車的駕駛室照片；車尾與儀表用途是推測，見 README「資料的限制」
 // 座標：車頭（引擎蓋）朝 +z，軌面高 .23，車架上緣 1.05
 import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
-import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, louverV, knuckle } from './loco-parts.js';
+import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, hungWin, slideWin, louverV, knuckle } from './loco-parts.js';
 
 const L = 5.07, FRONT = L / 2, REAR = -L / 2;
 const DECK = 1.05, HOOD = 2.22, HZ0 = -.68, HZ1 = 2.28, HW = .78, CW = .92, CZ0 = -2.46, CZ1 = HZ0;
@@ -74,7 +74,7 @@ function shell(g, A) {
     for (const [z, w] of [[(CZ1 - 1.895) / 2, 1.215], [(CZ0 - 2.435) / 2, .025]]) g.add(box(.006, BAND0 - DECK, w, B, X + s * .002, (BAND0 + DECK) / 2, z), box(.008, BAND1 - BAND0, w, W, X + s * .003, (BAND0 + BAND1) / 2, z));
     // 推拉窗：前半打開，兩片玻璃疊在後半
     g.add(box(.03, .03, 1.04, AL, X + s * .006, 2.9, WZ), box(.03, .03, 1.04, AL, X + s * .006, 2.11, WZ)); for (const e of [-1, 1]) g.add(box(.03, .82, .03, AL, X + s * .006, 2.505, WZ + e * .505));
-    for (const [z, k] of [[-1.53, .004], [-1.5, -.014]]) { g.add(box(.008, .7, .45, M.glass, X - s * .012 + s * k, 2.505, z)); for (const e of [-1, 1]) g.add(box(.015, .75, .026, AL, X - s * .012 + s * k, 2.505, z + e * .237), box(.015, .026, .5, AL, X - s * .012 + s * k, 2.505 + e * .362, z)); }
+    const pane = (z, k) => [box(.008, .7, .45, M.glass, X - s * .012 + s * k, 2.505, z), ...[-1, 1].flatMap(e => [box(.015, .75, .026, AL, X - s * .012 + s * k, 2.505, z + e * .237), box(.015, .026, .5, AL, X - s * .012 + s * k, 2.505 + e * .362, z)])]; g.add(...pane(-1.53, .004)); slideWin(g, pane(0, -.014), { x: X - s * .015, y: 2.505, z: WZ, w: .98, h: .78, z0: -1.055, z1: -1.5, v: 1 });
     for (const z of [-1.85, -2.445]) g.add(pipe([[X, 2.58, z], [X + s * .06, 2.58, z], [X + s * .06, 1.48, z], [X, 1.48, z]], .016, W, 8));
     // 車門退縮在門框裡，圓角大窗有黑色膠條
     const q = s * .845, dz = z => rr(z, 2.42, .4, .64, .09), door = () => poly([[-2.43, DECK + .03], [-1.9, DECK + .03], [-1.9, 2.84], [-2.43, 2.84]]); g.add(side(door(), [dz(DZ)], .014, H, q - .007), side(door(), [dz(DZ)], .008, T, q - s * .011 - .004), side(rr(DZ, 2.42, .43, .67, .1, THREE.Shape), [rr(DZ, 2.42, .37, .61, .08)], .026, RB, q - .013), box(.008, .64, .4, M.glass, q, 2.42, DZ), box(.006, BAND0 - DECK - .03, .53, B, q + s * .009, (BAND0 + DECK) / 2 + .015, DZ), box(.008, BAND1 - BAND0, .53, W, q + s * .009, (BAND0 + BAND1) / 2, DZ), box(.09, .02, .54, treadMat(), s * .885, DECK + .012, DZ), box(.02, .1, .02, K, q + s * .02, 1.97, DZ + .22), decal(A, 'x_warn', .3, .17, q + s * .012, 1.985, DZ - .02, ry), decal(A, 'x_paint', .31, .16, q + s * .0135, 1.62, DZ, ry));
@@ -93,8 +93,7 @@ function shell(g, A) {
   for (const [d, xs, w] of [[1, FX, .4], [-1, [-.45, .45], .37]]) for (const x of xs) {
     const z = d > 0 ? CZ1 : CZ0, open = d > 0 ? 1.06 : .5, F = new THREE.Group(), fr = () => poly([[-w, 0], [w, 0], [w, -.46], [w - .07, -.58], [-w + .07, -.58], [-w, -.46]]), h = () => [rr(0, -.3, w * 2 - .13, .43, .07)];
     F.add(plate(fr(), h(), .014, H, 0, 0, d > 0 ? 0 : -.014), plate(fr(), h(), .012, T, 0, 0, d > 0 ? -.013 : .001), plate(rr(0, -.3, w * 2 - .1, .46, .08, THREE.Shape), [rr(0, -.3, w * 2 - .16, .4, .06)], .03, RB, 0, 0, -.015)); const gl = box(w * 2 - .14, .42, .008, mat('#c6d6d4', { rough: .2, opacity: .34, side: 1 }), 0, -.3, 0); gl.castShadow = false; F.add(gl);
-    for (const e of [-1, 1]) F.add(box(.05, .025, .03, H, e * w * .65, .01, 0), torus(.018, .006, T, e * w * .5, -.57, -d * .03), box(.03, .04, .035, T, e * w * .5, -.54, -d * .02)); place(F, x, 2.87, z + d * .012, -d * open); g.add(F);
-    const y1 = Math.cos(open) * .4, z1 = Math.sin(open) * .4; for (const e of [-1, 1]) { const a = [x + e * (w - .01), 2.34, z - d * .02], b = [x + e * (w - .02), 2.87 - y1, z + d * z1]; g.add(rod(a, b, .01, T, 7), rod(a, a.map((v, i) => v + (b[i] - v) * .5), .014, T, 8)); }
+    for (const e of [-1, 1]) F.add(box(.05, .025, .03, H, e * w * .65, .01, 0), torus(.018, .006, T, e * w * .5, -.57, -d * .03), box(.03, .04, .035, T, e * w * .5, -.54, -d * .02)); hungWin(g, F, { x, y: 2.87, z: z + d * .012, d, max: d > 0 ? 1.06 : 1, open, w: w * 2, h: .58, m: T, foot: [w - .015, 2.34, z - d * .02], len: .4 });
   }
 
   /* 端梁與自動連結器 */
