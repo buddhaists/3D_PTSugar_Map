@@ -1,6 +1,6 @@
 // 離線快取：程式與模型函式庫先存好，照片在背景補存，地圖圖磚只快取看過的
 // 換掉照片或 vendor 函式庫時，請把 VERSION 的數字加 1，使用者才會拿到新版
-const VERSION = 'ptsugar-v11', TILES = 'ptsugar-tiles', TILE_MAX = 600;
+const VERSION = 'ptsugar-v12', TILES = 'ptsugar-tiles', TILE_MAX = 600;
 const CORE = [
   "./",
   "index.html",
@@ -42,6 +42,7 @@ const CORE = [
   "src/scenes/loco-diema.js",
   "src/scenes/loco-hitachi.js",
   "src/scenes/loco-parts.js",
+  "src/scenes/loco-steam.js",
   "src/scenes/loco-xizhou.js",
   "src/scenes/machines.js",
   "src/scenes/map.js",
