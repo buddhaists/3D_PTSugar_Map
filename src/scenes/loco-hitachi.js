@@ -1,63 +1,35 @@
 // 日立牌內燃機車：外形、駕駛艙與儀表板
 // 依據：802 號現場照片（編號、排氣管、一黃二白的頭燈）與同型 853 號近照（駕駛艙、儀表板、車尾、走行部）
 // 座標：車頭（引擎蓋）朝 +z，軌面高 .23，車架上緣 1.05
-import { THREE, box, cyl as cyl0, sph as ball, group, place, at, mat, M, rod as rod0, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
+import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
+import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, LITE, setLite, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, OVAL, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, louverV, driverSeat } from './loco-parts.js';
 
-const HALF = Math.PI / 2, L = 5.3, FRONT = L / 2, REAR = -L / 2;
-const MAROON = '#6f2430', BROWN = '#77564a', TURQ = '#74b0a3', ORANGE = '#eda02a';
+const L = 5.3, FRONT = L / 2, REAR = -L / 2;
 const DECK = 1.05, HOOD = 2.24, HZ0 = -1.02, HZ1 = 2.44, HW = .78, CW = .92, CZ0 = -2.6, CZ1 = -1.02; // 引擎蓋與駕駛室範圍
 const BAND0 = 1.84, BAND1 = 1.95;
 
-/* ---------- 形狀 ---------- */
-const poly = pts => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return s; };
-/** 圓角矩形；k 傳入 Shape 或 Path（開孔） */
-function rr(cx, cy, w, h, r, K = THREE.Path) { const s = new K(), a = cx - w / 2, b = cy - h / 2, c = a + w, d = b + h; s.moveTo(a + r, b); s.lineTo(c - r, b); s.quadraticCurveTo(c, b, c, b + r); s.lineTo(c, d - r); s.quadraticCurveTo(c, d, c - r, d); s.lineTo(a + r, d); s.quadraticCurveTo(a, d, a, d - r); s.lineTo(a, b + r); s.quadraticCurveTo(a, b, a + r, b); return s; }
-function plate(shape, holes, depth, m, x = 0, y = 0, z = 0, ry = 0) { shape.holes = holes; const o = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: LITE ? 3 : 7 }), m); o.castShadow = o.receiveShadow = true; return place(o, x, y, z, 0, ry); }
-/** 側牆：形狀的橫軸是車長方向，x0 是靠車內或車外較小的 x */
-const side = (shape, holes, d, m, x0) => plate(shape, holes, d, m, x0 + d, 0, 0, -HALF);
-const xcyl = (r, w, m, x, y, z, seg = 18) => place(cyl(r, r, w, m, 0, 0, 0, seg), x, y, z, 0, 0, HALF);
-const zcyl = (r, w, m, x, y, z, seg = 18, r2 = r) => place(cyl(r, r2, w, m, 0, 0, 0, seg), x, y, z, HALF);
-/** LITE：製作大量複製的簡化版時，降低圓形零件的面數，並省略螺栓 */
-let LITE = false; const N = s => LITE ? Math.max(5, Math.round(s * .45)) : s;
-const cyl = (a, b, h, m, x = 0, y = 0, z = 0, s = 24) => cyl0(a, b, h, m, x, y, z, N(s)), rod = (a, b, r, m, s = 10) => rod0(a, b, r, m, N(s));
-const pipe = (p, r, m, s = 10) => group(p.slice(1).map((b, i) => rod(p[i], b, r, m, s)), LITE ? [] : p.slice(1, -1).map(q => ball(r * 1.05, m, ...q, Math.max(6, s))));
-/** 小零件多，圓環依大小決定面數 */
-const torus = (R, r, m, x = 0, y = 0, z = 0, arc = 6.2832, seg = R < .035 ? 10 : R < .08 ? 20 : 34) => { const o = new THREE.Mesh(new THREE.TorusGeometry(R, r, LITE ? 4 : R < .02 ? 5 : 6, N(seg), arc), m); o.castShadow = o.receiveShadow = true; return place(o, x, y, z); };
-const sph = (r, m, x, y, z, seg = 14) => ball(r, m, x, y, z, N(seg));
-const bolt = (x, y, z, m, r = .014) => LITE ? group() : zcyl(r, .012, m, x, y, z, 6);
-
 /* ---------- 貼圖：銘牌、儀表面、標籤共用一張，整輛車只多一次繪製 ---------- */
-const AW = 2048, AH = 1024;
 const DIAL = { water: [0, 380], conv: [240, 380], amp: [480, 380], oil: [720, 380], rpm: [960, 380], air: [1200, 380], press: [1440, 380] };
-const R = {
+Object.assign(R, {
   hazard: [0, 0, 1024, 360], speed: [1040, 0, 360, 360], no: [1420, 0, 320, 150], blank: [1420, 340, 320, 36], oval: [1420, 165, 290, 165], wing: [1750, 0, 290, 150], round: [1750, 170, 130, 130], newera: [1890, 170, 150, 150],
   lens: [1700, 390, 220, 220], l_water: [0, 640, 330, 64], l_conv: [340, 640, 400, 64], l_amp: [750, 640, 330, 64], l_a: [1090, 640, 330, 64], l_b: [1430, 640, 330, 64], red: [0, 720, 700, 64], N: [1950, 390, 90, 90]
-}; for (const k in DIAL) R['d_' + k] = [...DIAL[k], 232, 232];
+}); for (const k in DIAL) R['d_' + k] = [...DIAL[k], 232, 232];
 
-function face(g, [x, y, w], { bg, fg, min, max, step, unit = '', title = '', minor = 5, red, num = 27, fmt = v => v }) {
-  const c = w / 2; g.save(); g.translate(x + c, y + c); g.scale(w / 232, w / 232); g.fillStyle = '#141414'; g.beginPath(); g.arc(0, 0, 115, 0, 7); g.fill(); g.fillStyle = bg; g.beginPath(); g.arc(0, 0, 108, 0, 7); g.fill();
-  const r = rng(w + x); for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(70,45,20,${r() * .07})`; const a = r() * 6.3, q = 60 + r() * 45; g.beginPath(); g.arc(Math.cos(a) * q, Math.sin(a) * q, 2 + r() * 9, 0, 7); g.fill(); } // 錶面泛黃的斑點
-  const A = v => Math.PI * (.75 + 1.5 * (v - min) / (max - min)); g.textAlign = 'center'; g.textBaseline = 'middle'; if (red) { g.strokeStyle = red[2] || '#d9a521'; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 97, A(red[0]), A(red[1])); g.stroke(); }
-  g.strokeStyle = g.fillStyle = fg; const n = Math.round((max - min) / step) * minor; for (let i = 0; i <= n; i++) { const v = min + i * step / minor, a = A(v), big = i % minor === 0; g.lineWidth = big ? 4 : 1.8; g.beginPath(); g.moveTo(Math.cos(a) * 103, Math.sin(a) * 103); g.lineTo(Math.cos(a) * (big ? 86 : 94), Math.sin(a) * (big ? 86 : 94)); g.stroke(); if (big) { g.font = `600 ${num}px Arial`; g.fillText(fmt(v), Math.cos(a) * 66, Math.sin(a) * 66); } }
-  g.font = `600 ${title.length > 6 ? 11 : 14}px Arial`; g.fillText(title, 0, -28); g.font = '600 19px Arial'; g.fillText(unit, 0, 60); g.restore();
-}
-const EMBLEM = '#d5d7d3';
 const atlas = (cache => no => cache[no] ||= (() => {
   const t = canvasTex(AW, AH, g => {
     // 端梁警示條紋：左右對稱，由中央往下斜開
-    g.fillStyle = ORANGE; g.fillRect(...R.hazard); g.fillStyle = '#17171a'; for (const s of [-1, 1]) { g.save(); g.beginPath(); g.rect(s < 0 ? 0 : 512, 0, 512, 360); g.clip(); for (let i = -1; i < 9; i++) { const x = 512 + s * (i * 104 - 40); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + s * 52, 0); g.lineTo(x + s * 262, 360); g.lineTo(x + s * 210, 360); g.fill(); } g.restore(); }
+    drawHazard(g, R.hazard);
     face(g, R.speed, { bg: '#e6dcc2', fg: '#231f1a', min: 0, max: 50, step: 10, unit: 'km/h', title: 'SPEED' });
     const D = (k, o) => face(g, R['d_' + k], o), dark = { bg: '#17191a', fg: '#e9e4d2' }, old = { bg: '#c9a878', fg: '#2b2119' };
     D('water', { ...dark, min: 40, max: 120, step: 20, unit: '°C', red: [70, 95, '#5f9b57'] }); D('conv', { ...dark, min: 40, max: 140, step: 20, unit: '°C', num: 23, red: [115, 140, '#c4432f'] }); D('amp', { ...dark, min: -60, max: 60, step: 30, unit: 'A', num: 24 }); D('oil', { ...dark, min: 0, max: 8, step: 2, unit: 'kg/cm²' });
     D('rpm', { bg: '#e3dac0', fg: '#26211b', min: 0, max: 2500, step: 500, unit: 'r/min', num: 21 }); D('air', { ...old, min: 0, max: 10, step: 2, unit: 'kg/cm²', title: 'PRESSURE GAUGE' }); D('press', { ...old, bg: '#a98a64', min: 0, max: 10, step: 2, unit: 'kg/cm²', title: 'PRESSURE GAUGE' });
     // 編號牌、台糖飛翼、圓徽、製造廠銘牌
-    const [nx, ny, nw, nh] = R.no; g.fillStyle = MAROON; g.fillRect(nx, ny, nw, nh); g.strokeStyle = EMBLEM; g.lineWidth = 12; g.strokeRect(nx + 6, ny + 6, nw - 12, nh - 12); g.fillStyle = '#eeeee8'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 112px Arial'; g.fillText([...no].join('\u200a'), nx + nw / 2, ny + nh / 2 + 6); for (const a of [20, nw - 20]) for (const b of [20, nh - 20]) { g.beginPath(); g.arc(nx + a, ny + b, 5, 0, 7); g.fill(); }
-    const [wx, wy, ww, wh] = R.wing, wc = wx + ww / 2; g.fillStyle = EMBLEM; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(wc + s * 30, wy + 30 + i * 22); g.lineTo(wc + s * (140 - i * 24), wy + 30 + i * 22); g.lineTo(wc + s * (126 - i * 24), wy + 46 + i * 22); g.lineTo(wc + s * 30, wy + 46 + i * 22); g.fill(); }
-    g.beginPath(); g.arc(wc, wy + 75, 48, 0, 7); g.fill(); g.fillStyle = MAROON; g.beginPath(); g.arc(wc, wy + 75, 39, 0, 7); g.fill(); g.fillStyle = EMBLEM; g.font = `900 50px ${FONT}`; g.fillText('糖', wc, wy + 77);
+    drawNo(g, R.no, no);
+    drawWing(g, R.wing);
     const [rx, ry] = R.round; g.fillStyle = EMBLEM; g.beginPath(); g.arc(rx + 65, ry + 65, 60, 0, 7); g.fill(); g.strokeStyle = MAROON; g.lineWidth = 8; g.beginPath(); g.arc(rx + 65, ry + 65, 46, 0, 7); for (const k of [-22, 0, 22]) { g.moveTo(rx + 24, ry + 65 + k); g.lineTo(rx + 106, ry + 65 + k); } g.moveTo(rx + 65, ry + 20); g.lineTo(rx + 65, ry + 110); g.stroke();
     const [ox, oy, ow, oh] = R.oval; g.fillStyle = EMBLEM; g.beginPath(); g.ellipse(ox + ow / 2, oy + oh / 2, 143, 80, 0, 0, 7); g.fill(); g.fillStyle = MAROON; g.beginPath(); g.ellipse(ox + ow / 2, oy + oh / 2, 133, 70, 0, 0, 7); g.fill(); g.fillStyle = EMBLEM; g.font = '800 50px Arial'; g.fillText('HITACHI', ox + ow / 2, oy + oh / 2 + 3); g.beginPath(); g.arc(ox + ow / 2, oy + 36, 11, 0, 7); g.fill();
     g.fillStyle = TURQ; g.fillRect(...R.newera); g.fillStyle = '#3d7f73'; g.font = 'italic 700 34px Georgia,serif'; g.fillText('New-Era', R.newera[0] + 75, R.newera[1] + 84); g.font = '700 22px Georgia,serif'; g.fillText('24V', R.newera[0] + 75, R.newera[1] + 48);
-    const [lx, ly, lw] = R.lens; g.fillStyle = '#e9eef0'; g.fillRect(lx, ly, lw, lw); for (let i = 0; i < 22; i++) { g.fillStyle = i % 2 ? '#c3ccd0' : '#fbfdfd'; g.fillRect(lx + i * 10, ly, 10, lw); } const gr = g.createRadialGradient(lx + 110, ly + 110, 5, lx + 110, ly + 110, 110); gr.addColorStop(0, 'rgba(255,250,225,.95)'); gr.addColorStop(.4, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(70,80,85,.6)'); g.fillStyle = gr; g.fillRect(lx, ly, lw, lw);
+    drawLens(g, R.lens);
     // 標籤：三塊看得清楚的照抄；其他的油漆蓋住了，只留斑駁的痕跡
     const lab = (k, s, seed) => { const [x, y, w, h] = R[k], r = rng(seed); g.fillStyle = '#b39a6b'; g.fillRect(x, y, w, h); g.fillStyle = '#2a2117'; if (s) { g.font = `700 ${Math.min(46, w / s.length * .88)}px ${FONT}`; g.fillText(s, x + w / 2, y + h / 2 + 2); } for (let i = 0; i < (s ? 26 : 130); i++) { g.fillStyle = r() > .4 ? 'rgba(116,176,163,.62)' : 'rgba(60,48,32,.35)'; g.fillRect(x + r() * w * .96, y + r() * h * .9, 3 + r() * (s ? 9 : 30), 1 + r() * 8); } g.strokeStyle = '#4d8a7e'; g.lineWidth = 5; g.strokeRect(x + 2, y + 2, w - 4, h - 4); };
     lab('l_water', '引擎水溫表', 3); lab('l_conv', '動力變換器溫度表', 4); lab('l_amp', '電流表', 5); lab('l_a', '', 6); lab('l_b', '', 7);
@@ -66,16 +38,6 @@ const atlas = (cache => no => cache[no] ||= (() => {
   });
   t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: .05 }); m.userData.shared = true; return m;
 })())({});
-/** 把平面的 UV 對到貼圖上的一格 */
-function uvTo(geo, k, box2) { const [x, y, w, h] = R[k], uv = geo.attributes.uv, p = geo.attributes.position; for (let i = 0; i < uv.count; i++) { const u = box2 ? (p.getX(i) - box2[0]) / box2[2] : uv.getX(i), v = box2 ? (p.getY(i) - box2[1]) / box2[3] : uv.getY(i); uv.setXY(i, (x + 1 + u * (w - 2)) / AW, 1 - (y + h - 1 - v * (h - 2)) / AH); } return geo; }
-const nm = o => { o.castShadow = false; o.receiveShadow = true; return o; };
-const decal = (A, k, w, h, x, y, z, ry = 0) => place(nm(new THREE.Mesh(uvTo(new THREE.PlaneGeometry(w, h), k), A)), x, y, z, 0, ry);
-const disc = (A, k, r, x = 0, y = 0, z = 0) => place(nm(new THREE.Mesh(uvTo(new THREE.CircleGeometry(r, 28), k), A)), x, y, z);
-/** 沿外框剪出形狀的銘牌（飛翼、橢圓） */
-const cut = (A, k, pts, w, h, x, y, z, ry) => { const g = new THREE.ShapeGeometry(poly(pts.map(([a, b]) => [a * w / 2, b * h / 2]))); return place(nm(new THREE.Mesh(uvTo(g, k, [-w / 2, -h / 2, w, h]), A)), x, y, z, 0, ry); };
-const OVAL = Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * .98, Math.sin(i * Math.PI / 12) * .97]), WING = [[-.95, .6], [-.25, .62], [0, .66], [.25, .62], [.95, .6], [.4, -.45], [.18, -.6], [0, -.65], [-.18, -.6], [-.4, -.45]];
-
-let tread; const treadMat = () => tread ||= (() => { const m = new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, g => { g.fillStyle = '#5d8a82'; g.fillRect(0, 0, 256, 256); const r = rng(8); for (let i = 0; i < 420; i++) { g.fillStyle = r() > .5 ? 'rgba(72,48,46,.22)' : 'rgba(110,180,168,.16)'; g.beginPath(); g.arc(r() * 256, r() * 256, 3 + r() * 13, 0, 7); g.fill(); } g.lineCap = 'round'; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = (x + y) % 2 ? 1 : -1; for (const [o, c] of [[2, 'rgba(20,35,33,.6)'], [0, '#86bdb2']]) { g.strokeStyle = c; g.lineWidth = 5; g.beginPath(); g.moveTo(x * 32 + 16 - 9, y * 32 + 16 - 9 * k + o); g.lineTo(x * 32 + 16 + 9, y * 32 + 16 + 9 * k + o); g.stroke(); } } }, { repeat: true }), roughness: .6, metalness: .1 }); m.userData = { scale: .36, shared: true }; return m; })();
 
 /* ---------- 車身 ---------- */
 function shell(g, A, no) {
@@ -107,11 +69,11 @@ function shell(g, A, no) {
   /* 車頭正面：散熱百葉上的白色 V 字 */
   const zf = HZ1 + .004, gw = .56; g.add(box(gw * 2, .98, .012, mat('#141314', { rough: .9 }), 0, 1.6, zf)); if (!LITE) for (let i = 0; i < 24; i++) g.add(box(.006, .94, .01, mat('#2d2a29', { rough: .6 }), -gw + .05 + i * .044, 1.6, zf + .01));
   for (const s of [-1, 1]) g.add(box(.035, 1.04, .075, B, s * (gw + .012), 1.6, zf + .03), pipe([[s * .68, 1.95, HZ1], [s * .68, 1.95, HZ1 + .06], [s * .68, 1.78, HZ1 + .06], [s * .68, 1.78, HZ1]], .011, W, 6)); g.add(box(gw * 2 + .06, .03, .075, H, 0, 2.11, zf + .03), box(gw * 2 + .06, .03, .075, B, 0, 1.09, zf + .03));
-  const f = y => gw * Math.pow(clamp((y - 1.2) / .86), 1.45); for (let i = 0; i < 14; i++) { const y = 1.145 + i * .07, h = .034, xo = k => Math.min(gw, f(y + k + .13)), xi = k => f(y + k - .05), q = (a, b, m) => { if (Math.abs(b(h) - a(h)) + Math.abs(b(-h) - a(-h)) < .004) return; const o = plate(poly([[a(-h), -h], [b(-h), -h], [b(h), h], [a(h), h]]), [], .008, m); g.add(place(o, 0, y, zf + .045, -.4)); }; q(() => -gw, k => -xo(k), B); q(xo, () => gw, B); q(k => -xo(k), k => -xi(k), W); q(xi, xo, W); q(k => -xi(k), xi, H); } // 每片葉片依 V 字的斜邊裁切
+  louverV(g, zf, gw, { B, W, H }); // 每片葉片依 V 字的斜邊裁切
   for (const x of [-.7, -.35, 0, .35, .7]) g.add(bolt(x, 2.17, HZ1 + .006, H)); for (const y of [1.2, 1.45, 1.7]) for (const s of [-1, 1]) g.add(bolt(s * .74, y, HZ1 + .006, B)); g.add(zcyl(.07, .1, B, -.72, 1.16, HZ1 + .05, 16), zcyl(.05, .015, D, -.72, 1.16, HZ1 + .105, 16));
 
   /* 三顆頭燈：上白、下左白、下右黃 */
-  const lamp = (x, y, z, r, d, m) => { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 22, 9, 0, 6.2832, 0, HALF), H); c.castShadow = true; c.scale.y = 1.05; g.add(place(c, x, y, z, -d * HALF), place(torus(r * .97, r * .09, K), x, y, z + d * .004)); const l = disc(A, 'lens', r * .93, x, y, z + d * .012); if (m) l.material = m; if (d < 0) l.rotation.y = Math.PI; g.add(l); };
+  const lamp = (...q) => headlamp(g, A, H, 'lens', ...q);
   lamp(0, 2.72, 2.3, .1, 1); lamp(.115, 2.52, 2.3, .1, 1, mat('#e6b21e', { rough: .25, emissive: '#d59a00', ei: .35 })); lamp(-.115, 2.52, 2.3, .1, 1); g.add(box(.05, .34, .02, H, 0, 2.5, 2.24), box(.28, .02, .06, H, 0, 2.4, 2.24), box(.2, .02, .16, H, 0, 2.27, 2.24)); for (const s of [-1, 1]) g.add(rod([s * .09, 2.28, 2.24], [s * .09, 2.4, 2.24], .012, K, 6));
 
   /* 駕駛室牆面：外棕紅、內青綠，兩層鐵板 */
@@ -181,15 +143,6 @@ function running(g) {
 /* ---------- 駕駛艙 ----------
    內裝座標（掛在轉了 180° 的群組裡）：x 向右是司機座位側，z 向後遞增，前牆 z = 1.056 */
 const Y0 = DECK + .02;
-const needleGeo = (l, w) => { const g = new THREE.ShapeGeometry(poly([[-w, -l * .25], [w, -l * .25], [w * .35, l], [-w * .35, l]])); return g; };
-function gaugeOf(A, G, live, key, r, x, y, z, { min, max, v0 = min, light, tilt = 0, plateOf = true }) {
-  const T = mat(TURQ, { rough: .55 }), o = place(group(), x, y, z, tilt); if (plateOf) o.add(box(r * 2.5, r * 2.5, .004, mat('#7ab8ab', { rough: .5 }), 0, 0, .002)); o.add(disc(A, key, r, 0, 0, .0055), place(torus(r * 1.02, r * .09, T, 0, 0, 0, 6.2832, 30), 0, 0, .006));
-  const n = new THREE.Group(); n.userData.dyn = true; n.add(nm(new THREE.Mesh(needleGeo(r * .78, r * .05), mat(light ? '#f3efdd' : '#1d1a17', { rough: .5 })))); const hub = zcyl(r * .1, .003, M.black, 0, 0, .001, 12); hub.castShadow = false; n.add(hub); n.position.z = .0085; o.add(n); G.add(o);
-  let cur = v0; const set = v => { cur = v; n.rotation.z = -Math.PI * (-.75 + 1.5 * clamp((v - min) / (max - min))); }; set(v0); live[key] = { set, get v() { return cur; } };
-}
-/** 球頭操縱桿：以底部為轉軸 */
-const ballLever = (h, m, r = .024) => { const o = group(rod([0, 0, 0], [0, h * .35, 0], .013, m, 8), rod([0, h * .35, 0], [.0, h, 0], .008, m, 8), sph(r, mat('#17131a', { rough: .15 }), 0, h + r * .6, 0, 18)); o.userData.dyn = true; return o; };
-
 function interior(g, A) {
   const G = new THREE.Group(); G.rotation.y = Math.PI; g.add(G); const T = mat(TURQ, { rough: .55 }), Td = mat('#609b8f', { rough: .6 }), Tl = mat('#88c0b4', { rough: .5 }), Tp = mat(TURQ, { pattern: 'plaster', scale: .8, rough: .6 }), K = mat('#15141a', { rough: .18 }), dirt = mat('#6b6a62', { rough: .9 }), P = treadMat(), live = {}, F = 1.057, r = rng(21);
   const add = (...o) => G.add(...o), hex = (x, y, z, s = .014) => add(zcyl(s, .014, Td, x, y, z, 6));
@@ -252,13 +205,13 @@ function interior(g, A) {
   add(box(1.76, .035, .04, T, 0, 2.2, 2.55)); for (const s of [-1, 1]) add(cyl(.036, .036, .07, Td, s * .7, 2.83, 2.5, 16));
 
   /* 司機座椅 */
-  const V = mat('#6fbdb0', { rough: .38 }), seat = rr(0, 0, .4, .38, .13, THREE.Shape), sg = new THREE.ExtrudeGeometry(seat, { depth: .07, bevelEnabled: true, bevelThickness: .025, bevelSize: .02, bevelSegments: 4, curveSegments: 8 }), st = new THREE.Mesh(sg, V); st.castShadow = st.receiveShadow = true; add(place(st, .58, 1.56, 2.02, -HALF)); const bk = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(0, 0, .36, .26, .07, THREE.Shape), { depth: .035, bevelEnabled: true, bevelThickness: .014, bevelSize: .014, bevelSegments: 3, curveSegments: 6 }), V); bk.castShadow = true; add(place(bk, .58, 1.88, 2.28, -.1)); for (const s of [-1, 1]) add(pipe([[.58 + s * .1, 1.53, 2.15], [.58 + s * .1, 1.52, 2.3], [.58 + s * .1, 1.6, 2.36], [.58 + s * .1, 1.86, 2.33]], .012, T, 8)); add(cyl(.03, .03, .4, Td, .58, 1.33, 2.02, 16), cyl(.045, .05, .05, T, .58, 1.49, 2.02, 16)); for (let i = 0; i < 4; i++) add(place(box(.045, .025, .24, T), .58 + Math.sin(i * HALF + .4) * .12, Y0 + .02, 2.02 + Math.cos(i * HALF + .4) * .12, 0, i * HALF + .4));
+  add(at(driverSeat(DECK + .02), .58, 0, 2.02));
   setBrake(0); return { live, setBrake, levers: lv, wheel: wh };
 }
 /** 一般編號不明的同型車：座艙只做看得到輪廓的簡化版 */
 function lite(g) { const T = mat(TURQ, { rough: .55 }), Td = mat('#609b8f', { rough: .6 }); g.add(box(1.78, .03, 1.5, Td, 0, DECK + .01, -1.81), box(.72, .9, .6, T, 0, 1.53, -1.4), box(.46, .9, .2, T, 0, 2.43, -1.165), box(.44, .55, .5, T, 0, 1.33, -2.05), box(.4, .1, .38, T, -.58, 1.55, -2.02), box(.36, .26, .05, T, -.58, 1.88, -2.3), cyl(.03, .03, .42, Td, -.58, 1.3, -2.02, 10), torus(.17, .012, T, .56, 1.86, -1.22)); }
 
-/** 駕駛艙可以點選的零件：[名稱, 說明, 中心, 大小]，座標為車輛座標 */
+/** 駕駛艙可以點選的零件：[名稱, 說明, 中心, 大小, 會不會鳴笛]，座標為車輛座標 */
 export const HITACHI_PARTS = [
   ['儀表板', '這一塊直立的鐵板，就是火車的儀表板。上面有七個圓形儀表、一顆大紅燈，下面還有一排六顆指示燈。', [0, 2.56, -1.27], [.46, .06, .02]],
   ['引擎水溫表', '標籤寫著「引擎水溫表」。引擎太熱會壞掉，所以司機要常常看冷卻水的溫度。', [.125, 2.795, -1.285], [.1, .11, .02]],
@@ -269,7 +222,7 @@ export const HITACHI_PARTS = [
   ['紅色大燈', '儀表板正中央有一顆紅色的大燈，非常顯眼，推測是提醒司機的警示燈。', [.005, 2.47, -1.295], [.12, .12, .06]],
   ['壓力表', '錶面上印著 PRESSURE GAUGE，意思就是壓力表。火車用壓縮空氣來煞車，壓力不夠就煞不住車。', [0, 2.3, -1.285], [.4, .17, .02]],
   ['指示燈', '下面這一排圓圓的，是六顆指示燈，上面有一條紅色的標籤。', [0, 2.09, -1.32], [.47, .1, .07]],
-  ['扳動開關與按鈕', '桌面上有好多小小的扳動開關，中間圓圓一層一層的是大按鈕。頭燈、警示燈這些電器，就在這裡控制。', [0, 2.01, -1.42], [.6, .07, .3]],
+  ['扳動開關與按鈕', '桌面上有好多小小的扳動開關，中間圓圓一層一層的是大按鈕。頭燈、警示燈這些電器，就在這裡控制。', [0, 2.01, -1.42], [.6, .07, .3], 1],
   ['煞車把手', '黑色的長把手有兩支，左右各一支，中間用一根鐵桿連起來。司機坐左邊或右邊，都能操作同一組空氣煞車。', [-.36, 2.02, -1.9], [.1, .1, .36]],
   ['煞車閥', '這個粗粗的圓罐子接了好幾根管子，是控制壓縮空氣的煞車閥。', [.46, 1.8, -1.68], [.2, .5, .2]],
   ['黑色球頭操縱桿', '操作台右邊有兩支黑色圓頭的操縱桿，推測是用來控制油門和前進、後退。試駕時拉動油門，看看哪一支會動。', [-.5, 1.93, -1.4], [.14, .42, .36]],
@@ -283,7 +236,7 @@ export const HITACHI_PARTS = [
 
 /** no 傳空字串時，製作給展示場大量複製的簡化版（沒有編號牌與內裝細節） */
 export function hitachiLoco(no = '802') {
-  const g = new THREE.Group(), A = atlas('802'); LITE = !no; shell(g, A, no); const { wheels, rods } = running(g), I = no ? interior(g, A) : (lite(g), null); LITE = false;
+  const g = new THREE.Group(), A = atlas('802'); setLite(!no); shell(g, A, no); const { wheels, rods } = running(g), I = no ? interior(g, A) : (lite(g), null); setLite(false);
   const bm = new THREE.MeshStandardMaterial({ color: '#d8331f', roughness: .25, emissive: '#ff2a10', emissiveIntensity: .35 }), beacon = cyl(.055, .062, .13, bm, 0, 3.175, -1.72, 18); beacon.userData.dyn = true; g.add(beacon);
   g.userData.dyn = true; bake(g); let a = 0, tm = 0; const Z = { rpm: 0, warm: 0, th: 0, br: 0 };
   Object.assign(g, { wheels, rods, L, r: WR, beacon, cab: [0, 2.42, -1.7], eye: [-.5, 2.5, -2.02] });
