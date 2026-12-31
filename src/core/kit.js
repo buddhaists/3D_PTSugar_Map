@@ -278,11 +278,19 @@ export function wagon(kind = 'cane') {
   bake(g); let a = 0; g.userData.dyn = true; g.L = L; g.load = load; g.roll = d => { a += d / .24; wheels.forEach(w => w.rotation.x = a); }; return g;
 }
 
+/** 把素色零件改用少數幾種共用材質，顏色寫進頂點；之後再 bake，每台機具只剩幾次繪製 */
+const FUSE = new Map();
+export function fuse(root) {
+  const walk = o => { for (const c of o.children) { if (c.userData.dyn) continue; walk(c); const m = c.material; if (!c.isMesh || c.isInstancedMesh || Array.isArray(m) || !m.isMeshStandardMaterial || m.map || m.normalMap || m.bumpMap || m.transparent || m.vertexColors || m.side !== THREE.FrontSide || m.emissive.getHex()) continue;
+    const ro = m.roughness < .42 ? .32 : m.roughness < .68 ? .54 : .82, me = m.metalness > .2 ? .42 : 0, k = ro + '|' + me; let q = FUSE.get(k); if (!q) { q = new THREE.MeshStandardMaterial({ roughness: ro, metalness: me, vertexColors: true }); q.userData.shared = true; FUSE.set(k, q); }
+    const g = c.geometry.clone(), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.color.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); c.geometry = g; c.material = q; } }; walk(root); return root;
+}
+
 /* ---------- 靜態合批：同材質合併，大幅減少 draw call ---------- */
 export function bake(root) {
   root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert(), by = new Map(), rm = [];
   const walk = o => { for (const c of o.children) { if (c.userData.dyn) continue; if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material) && c.geometry.attributes.uv && !c.morphTargetInfluences) { const k = c.material.uuid + (c.castShadow ? 1 : 0); (by.get(k) || by.set(k, { m: c.material, s: c.castShadow, l: [] }).get(k)).l.push(c); } walk(c); } }; walk(root);
-  for (const { m, s, l } of by.values()) { if (l.length < 2) continue; const gs = l.map(c => { let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(n)) g.deleteAttribute(n); g.morphAttributes = {}; g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld)); return g; }); const g = THREE.mergeGeometries(gs); if (!g) continue; const M0 = new Mesh(g, m); M0.castShadow = s; M0.receiveShadow = true; M0.userData.baked = true; rm.push(...l); root.add(M0); }
+  for (const { m, s, l } of by.values()) { if (l.length < 2) continue; const gs = l.map(c => { let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', ...(m.vertexColors ? ['color'] : [])].includes(n)) g.deleteAttribute(n); g.morphAttributes = {}; g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, c.matrixWorld)); return g; }); const g = THREE.mergeGeometries(gs); if (!g) continue; const M0 = new Mesh(g, m); M0.castShadow = s; M0.receiveShadow = true; M0.userData.baked = true; rm.push(...l); root.add(M0); }
   for (const c of rm) { if (c.children.length) { const p = c.parent, h = new Group(); h.position.copy(c.position); h.quaternion.copy(c.quaternion); h.scale.copy(c.scale); [...c.children].forEach(k => h.add(k)); p.add(h); } c.parent.remove(c); c.geometry.dispose(); } return root;
 }
 export { THREE };
