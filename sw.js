@@ -1,6 +1,6 @@
 // 離線快取：程式與模型函式庫先存好，照片在背景補存，地圖圖磚只快取看過的
 // 換掉照片或 vendor 函式庫時，請把 VERSION 的數字加 1，使用者才會拿到新版
-const VERSION = 'ptsugar-v4', TILES = 'ptsugar-tiles', TILE_MAX = 600;
+const VERSION = 'ptsugar-v5', TILES = 'ptsugar-tiles', TILE_MAX = 600;
 const CORE = [
   "./",
   "index.html",
@@ -21,12 +21,14 @@ const CORE = [
   "src/core/progress.js",
   "src/core/ui.js",
   "src/core/voice.js",
+  "src/data/cycle.js",
   "src/data/machines.js",
   "src/data/quiz.js",
   "src/data/shanhua.js",
   "src/data/sites.js",
   "src/main.js",
   "src/scenes/factory.js",
+  "src/scenes/cycle.js",
   "src/scenes/farm.js",
   "src/scenes/lobby.js",
   "src/scenes/machines.js",
@@ -43,7 +45,7 @@ const CORE = [
   "vendor/three.min.js",
   "vendor/tone.min.js"
 ];
-const PHOTOS = 'bombfish bombtext brown bu1915 bu_cart bu_in bu_iron bu_kiln cab_diema cab_hitachi cab_steam cab_xizhou ch1914 ch_air ch_base ch_cane ch_color ch_inside ch_modern ch_stele ch_two coupler cycle diema donza1 donza4 dragon firebomb g1 g2 g3 g4 g5 g6 g7 gate gauge762 hitachi model_after model_before museum1 museum2 of_1939 of_air of_beam of_corr of_lab of_lib of_old3 of_plan of_tile of_truss of_wood oldboard p01 p02 p03 p04 p05 p05b p06 p07 p08 p09 p10 p11 p11a p11b p12 p12b p12c p12d paint1 paint2 pano1 pano2 paper1 paper2 paper3 plates poems raid1 raid2 rl1 rl2 school seedpanel signboard soil steam stone sugarhill thermo torii torii_text turb1915 wan1939 wan_bud wan_cross wan_field wan_gate wan_green wan_house wan_kinds wan_led wan_light wan_pair wan_rail wan_ripe wan_seed wan_seedling wan_sett wan_sprout wan_tiller white xizhou'.split(' ').map(n => `assets/img/${n}.webp`);
+const PHOTOS = 'bombfish bombtext brown bu1915 bu_cart bu_in bu_iron bu_kiln cab_diema cab_hitachi cab_steam cab_xizhou ch1914 ch_air ch_base ch_cane ch_color ch_inside ch_modern ch_stele ch_two coupler cycle cycle_plant diema donza1 donza4 dragon firebomb g1 g2 g3 g4 g5 g6 g7 gate gauge762 hitachi model_after model_before museum1 museum2 of_1939 of_air of_beam of_corr of_lab of_lib of_old3 of_plan of_tile of_truss of_wood oldboard p01 p02 p03 p04 p05 p05b p06 p07 p08 p09 p10 p11 p11a p11b p12 p12b p12c p12d paint1 paint2 pano1 pano2 paper1 paper2 paper3 plates poems raid1 raid2 rl1 rl2 school seedpanel signboard soil steam stone sugar_family sugarhill thermo torii torii_text turb1915 wan1939 wan_bud wan_cross wan_field wan_gate wan_green wan_house wan_kinds wan_led wan_light wan_pair wan_rail wan_ripe wan_seed wan_seedling wan_sett wan_sprout wan_tiller white xizhou'.split(' ').map(n => `assets/img/${n}.webp`);
 
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ptsugar-') && k !== VERSION && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim())));
