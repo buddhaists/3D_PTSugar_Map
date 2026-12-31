@@ -3,7 +3,7 @@
 // 儀表箱斜面、座椅、手煞車輪與窗邊齒條參考同型車的駕駛室照片；車尾與儀表用途是推測，見 README「資料的限制」
 // 座標：車頭（引擎蓋）朝 +z，軌面高 .23，車架上緣 1.05
 import { THREE, box, group, place, at, mat, M, canvasTex, rng, clamp, bake, FONT } from '../core/kit.js';
-import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, louverV } from './loco-parts.js';
+import { HALF, MAROON, BROWN, TURQ, ORANGE, EMBLEM, AW, AH, R, poly, rr, plate, side, xcyl, zcyl, cyl, rod, pipe, torus, sph, bolt, face, uvTo, nm, decal, disc, cut, WING, treadMat, gaugeOf, ballLever, drawHazard, drawNo, drawWing, drawLens, headlamp, louverV, knuckle } from './loco-parts.js';
 
 const L = 5.07, FRONT = L / 2, REAR = -L / 2;
 const DECK = 1.05, HOOD = 2.22, HZ0 = -.68, HZ1 = 2.28, HW = .78, CW = .92, CZ0 = -2.46, CZ1 = HZ0;
@@ -103,7 +103,7 @@ function shell(g, A) {
     // 緩衝箱：兩側厚鐵板，下方有層層鐵片
     g.add(box(.5, .34, .1, K, 0, .8, z + d * .05), box(.36, .22, .22, K, 0, .74, z + d * .12)); for (const s of [-1, 1]) g.add(box(.045, .52, .16, K, s * .21, .7, z + d * .09)); for (let i = 0; i < 5; i++) g.add(box(.4, .02, .16, M.iron, 0, .44 + i * .035, z + d * .08));
     // 連結器鈎頭：頸部、鈎舌與插銷
-    const c = new THREE.Group(), jaw = poly([[-.13, 0], [.12, 0], [.15, .1], [.15, .2], [.09, .24], [.05, .17], [-.01, .13], [-.06, .17], [-.06, .25], [-.13, .28], [-.17, .2], [-.17, .08]]), kn = poly([[.02, .13], [.14, .17], [.13, .27], [.04, .3], [-.01, .26], [.05, .22]]), J = plate(jaw, [], .2, K), Q = plate(kn, [], .17, M.iron); place(J, 0, .84, 0, HALF); place(Q, 0, .825, 0, HALF); c.add(box(.15, .15, .24, K, 0, .74, -.08), J, Q, cyl(.022, .022, .26, M.iron, .1, .75, .2, 12), cyl(.034, .034, .02, K, .1, .885, .2, 12), rod([-.1, .88, .05], [-.42, .9, .02], .01, K, 6)); at(c, 0, 0, z + d * .22, d > 0 ? 0 : Math.PI); g.add(c);
+    knuckle(g, z + d * .22, d);
     g.add(pipe([[.5, .86, z], [.5, .84, z + d * .08], [.5, .7, z + d * .12], [.47, .5, z + d * .1]], .022, K, 10), zcyl(.035, .03, K, .5, .86, z + d * .02, 12)); // 煞車軟管
   }
 }
