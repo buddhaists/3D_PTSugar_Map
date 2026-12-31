@@ -20,7 +20,9 @@ export class Engine {
     this.ray = new THREE.Raycaster(); this.timer = new THREE.Timer(); this.time = 0; this.root = null; this.solo = null; this.pick = []; this.labels = []; this.ticks = []; this.keys = {}; this.walk = false; this.joy = [0, 0]; this.off = { x: 0, y: 0 }; this.slow = 0;
     this.bind(); addEventListener('resize', () => this.resize()); this.resize(); this.running = true; this.r.setAnimationLoop(() => this.frame());
   }
-  resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < .8 ? 64 : w / h < 1.2 ? 56 : 50; this.applyOffset(); }
+  resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < .8 ? 64 : w / h < 1.2 ? 56 : 50; this.cam.fov += this.wide || 0; this.applyOffset(); }
+  /** 加寬視角（車頭駕駛艙這類狹窄空間使用），單位為度 */
+  setWide(v) { if ((this.wide || 0) === v) return; this.wide = v; this.resize(); }
   /** 導覽卡打開時把畫面中心移到沒被遮住的區域 */
   setOffset(x, y) { const o = this.off; if (o.tx === x && o.ty === y) return; o.tx = x; o.ty = y; gsap.killTweensOf(o); gsap.to(o, { x, y, duration: .7, ease: 'power2.out', onUpdate: () => this.applyOffset() }); }
   applyOffset() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.cam.setViewOffset(w, h, this.off.x, this.off.y, w, h); this.cam.updateProjectionMatrix(); }
@@ -28,7 +30,7 @@ export class Engine {
   fit(pos, tgt) { const k = this.cam.aspect < .8 ? 1.42 : this.cam.aspect < 1.2 ? 1.16 : 1, p = V(...pos), t = V(...tgt); return p.sub(t).multiplyScalar(k).add(t); }
 
   clear() {
-    gsap.killTweensOf([this.cam.position, this.ctl.target]); this.setWalk(false); this.rideFn = null; this.ctl.enabled = true;
+    gsap.killTweensOf([this.cam.position, this.ctl.target]); this.setWalk(false); this.rideFn = null; this.setWide(0); this.ctl.enabled = true;
     if (this.root) { this.scene.remove(this.root); this.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => { if (m && !m.userData.shared) { m.map?.dispose(); m.dispose(); } }); }); }
     this.root = null; this.solo = null; this.pick = []; this.ticks = []; this.labels.forEach(l => l.el.remove()); this.labels = [];
   }
@@ -45,12 +47,12 @@ export class Engine {
   onDrag(o, h, tip) { o.userData.dyn = true; o.userData.drag = h; o.userData.tip = tip; this.pick.push(o); return o; }
   label(text, pos, { click, cls = '', far = 1e9, obj } = {}) { const el = document.createElement(click ? 'button' : 'div'); el.className = 'lbl ' + cls; el.innerHTML = text; if (click) el.onclick = e => { e.stopPropagation(); click(); }; this.labelLayer.append(el); const l = { el, p: Array.isArray(pos) ? V(...pos) : pos, far, obj, cls, on: true }; this.labels.push(l); return l; }
 
-  fly(pos, tgt, dur = 2) { this.rideFn = null; this.setWalk(false); const p = this.fit(pos, tgt); gsap.killTweensOf([this.cam.position, this.ctl.target]); const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!dur || reduce) { this.cam.position.copy(p); this.ctl.target.set(...tgt); this.ctl.update(); return; } gsap.to(this.cam.position, { x: p.x, y: p.y, z: p.z, duration: dur, ease: 'power2.inOut' }); gsap.to(this.ctl.target, { x: tgt[0], y: tgt[1], z: tgt[2], duration: dur, ease: 'power2.inOut' }); }
+  fly(pos, tgt, dur = 2) { this.rideFn = null; this.setWide(0); this.setWalk(false); const p = this.fit(pos, tgt); gsap.killTweensOf([this.cam.position, this.ctl.target]); const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!dur || reduce) { this.cam.position.copy(p); this.ctl.target.set(...tgt); this.ctl.update(); return; } gsap.to(this.cam.position, { x: p.x, y: p.y, z: p.z, duration: dur, ease: 'power2.inOut' }); gsap.to(this.ctl.target, { x: tgt[0], y: tgt[1], z: tgt[2], duration: dur, ease: 'power2.inOut' }); }
   focus(o, k = 2.6) { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(V()), r = b.getSize(V()).length() / 2 || 1, d = this.cam.position.clone().sub(c).normalize(); d.y = clamp(d.y, .18, .7); d.normalize().multiplyScalar(r * k); this.fly(c.clone().add(d).toArray(), c.toArray(), 1.3); }
 
   /* ---- 步行模式：WASD／方向鍵／虛擬搖桿，拖曳轉頭 ---- */
   setWalk(on, start) { if (this.walk === on) return; this.walk = on; this.ctl.enabled = !on; if (on) { gsap.killTweensOf([this.cam.position, this.ctl.target]); const d = this.ctl.target.clone().sub(this.cam.position); if (start) this.cam.position.set(...start); this.cam.position.y = 1.65; const [a, b, c, e] = this.bounds; this.cam.position.x = clamp(this.cam.position.x, a, b); this.cam.position.z = clamp(this.cam.position.z, c, e); this.yaw = Math.atan2(-d.x, -d.z); this.pitch = 0; } else { const d = V(0, 0, -1).applyQuaternion(this.cam.quaternion); this.ctl.target.copy(this.cam.position).addScaledVector(d, 6); if (this.ctl.target.y < .5) this.ctl.target.y = .5; } this.onWalk?.(on); }
-  ride(fn) { this.rideFn = fn; this.ctl.enabled = !fn; this.yaw = this.pitch = 0; if (!fn) this.cam.up.set(0, 1, 0); }
+  ride(fn, wide = 0) { this.rideFn = fn; this.setWide(fn ? wide : 0); this.ctl.enabled = !fn; this.yaw = this.pitch = 0; if (!fn) this.cam.up.set(0, 1, 0); }
 
   bind() {
     const c = this.canvas, P = new THREE.Vector2(); let down = null, drag = null, look = null;

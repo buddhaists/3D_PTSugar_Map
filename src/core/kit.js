@@ -269,7 +269,7 @@ function dieselBody({ body, hood, band, hazard, no, chimney, frame, twoLamp, exp
   const wheels = wheelset(g, [1.2, 0, -1.2], .32), R = rods ? [-1, 1].map(s => { const r = box(.05, .09, 2.5, mat('#ddd8c8', { rough: .3, metal: .7 }), s * .54, .54, 0); r.userData.dyn = true; g.add(r); return r; }) : []; return finishLoco(g, { wheels, rods: R, stack, r: .32, L, cab: [0, 2.42, -1.7] });
 }
 export const xizhouLoco = () => dieselBody({ body: '#6f2430', hood: '#7a5143', band: 1, hazard: 1, no: '933', chimney: 'mid', frame: '#f2a81d', twoLamp: 1 });
-export const hitachiLoco = (no = '802') => dieselBody({ body: '#762a35', hood: '#80594b', band: 1, hazard: 1, no, chimney: 'rear', frame: '#f2a81d', rods: 1 });
+// 日立牌 802 號在 scenes/loco-hitachi.js
 export const diemaLoco = (no = '113') => dieselBody({ body: '#f09a1c', hood: '#f0a02a', band: 0, hazard: 0, no, chimney: '', frame: '#b3262b', exposedTank: 1, name: 'DIEMA' });
 function finishLoco(g, o) { g.userData.dyn = true; let a = 0; Object.assign(g, o); bake(g); g.roll = d => { a += d / o.r; o.wheels.forEach(w => w.rotation.x = a); o.rods.forEach((r, i) => { const b = a + i * Math.PI / 2; r.position.y = .53 + Math.sin(-b) * .13; r.position.z = -.22 * (o.steam ? 1 : 0) + Math.cos(b) * .13; }); }; return g; }
 export function wagon(kind = 'cane') {

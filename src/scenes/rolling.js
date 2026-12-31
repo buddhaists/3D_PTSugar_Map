@@ -1,5 +1,6 @@
 // 展示車廂與農機具：外形對照 2018 年現場照片與空拍圖；沒有近照的機具只做示意外形
-import { THREE, box, cyl, cone, sph, cap, torus, group, place, mat, M, rod, pipe, canvasTex, rng, wheelset, coupler, wagon, hitachiLoco, fuse, bake } from '../core/kit.js';
+import { THREE, box, cyl, cone, sph, cap, torus, group, place, mat, M, rod, pipe, canvasTex, rng, wheelset, coupler, wagon, fuse, bake } from '../core/kit.js';
+import { hitachiLoco } from './loco-hitachi.js';
 
 const HALF = Math.PI / 2;
 /** 車台：底盤、連結器、四個輪子；車頭方向為 +z */
