@@ -94,7 +94,27 @@ let sea; const seaTex = () => sea ||= canvasTex(512, 128, g => { g.fillStyle = '
 /** 黑色框架的彩繪客車，上半部掛著擋風布 */
 export const muralCoach = () => greenCoach({ color: '#25282a', roof: '#4a4c4a', tex: seaTex, cloth: mat('#cfc8a6', { rough: .8 }) });
 
-export const KIND = { green: () => greenCoach(), mural: muralCoach, blue: () => coach('#1f3f8c'), sky: () => coach('#7db7d3', { v: false, L: 3.6 }), yellow: () => boxWagon(), long: () => boxWagon('#e8e6da', 5.4), caboose: () => caboose(), peach: () => caboose('#dba679'), flat: () => flatCar(), plain: () => flatCar(2.9, false), btank: () => blackTank(), ltank: () => tankCar('#25282c', 4.6), boxtank: () => boxTank(), greentank: () => tankCar('#1f7a4d', 3.3), low: () => sideWagon(), navy: () => sideWagon({ L: 2.9, h: .62, color: '#2d3a4d' }), high: () => sideWagon({ L: 3.6, h: 1.25, ribs: 7, logo: false }), frame: () => frameWagon(), crew: () => frameWagon(true), cane: () => stakeWagon(), loco: () => hitachiLoco('') };
+/** 淺藍色軌道車：兩頭有斜擋風玻璃與置物箱，中間開放；北端兩側的車門開著 */
+export function railcar(color = '#3f8fd0', L = 4.8) {
+  const g = deck(L), c = mat(color, { rough: .5 }), d = mat('#2f73ad', { rough: .6 }), W = mat('#c9dcea', { rough: .6 }), R = mat('#b3352c', { rough: .5 }), F = 1.66, top = 2.5, wy = 1.62; g.add(box(1.5, .06, F * 2, M.black, 0, .86, 0), arch(F * 2 - .42, .84, .13, top, color));
+  for (const e of [-1, 1]) {
+    g.add(box(1.56, wy - .84, .04, c, 0, (wy + .84) / 2, e * F), box(1.3, .04, .66, d, 0, .86, e * (F + .34)), box(1.3, .5, .03, c, 0, 1.1, e * (F + .67))); for (const s of [-1, 1]) g.add(box(.03, .5, .66, c, s * .65, 1.1, e * (F + .34)), place(cyl(.07, .07, .012, M.black, 0, 0, 0, 16), s * .3, 1.42, e * (F + .024), HALF));
+    const w = group(), h = Math.hypot(top - wy, .26); for (const y of [.05, h - .07]) w.add(box(1.56, y < .1 ? .1 : .16, .04, c, 0, y, 0)); for (const x of [-.74, 0, .74]) w.add(box(x ? .1 : .12, h, .04, c, x, h / 2, 0)); for (const x of [-.37, .37]) w.add(box(.6, h - .2, .012, M.glass, x, h / 2, 0)); w.position.set(0, wy, e * F); w.rotation.x = -e * Math.atan(.26 / (top - wy)); g.add(w); // 往後斜的擋風玻璃
+    g.add(box(1.4, .05, .34, d, 0, 1.55, e * (F - .19)), box(.5, .4, .4, c, .35, 1.08, e * (F - .55)), rod([-.2, 1.55, e * (F - .3)], [-.28, 1.85, e * (F - .42)], .018, R, 6), rod([.1, .9, e * (F - .75)], [.14, 1.6, e * (F - .7)], .018, R, 6));
+  }
+  for (const s of [-1, 1]) { const x = s * .77; g.add(box(.05, .08, F * 2 - .5, c, x, top - .02, 0), box(.05, .12, 2.1, M.black, x, .84, -.05)); for (const z of [1.38, .78, -.72, -1.36]) g.add(box(.06, top - .86, .06, c, x, (top + .86) / 2, z));
+    g.add(box(.045, .72, .28, c, x, 1.22, F - .14), box(.045, .72, .94, c, x, 1.22, -F + .47), box(.05, .08, .95, W, x + s * .003, 1.42, -F + .47), box(.05, .08, .28, W, x + s * .003, 1.42, F - .14)); // 車側；南端是關著的門
+    g.add(box(.62, .72, .035, c, s * 1.09, 1.24, 1.38), box(.62, .08, .042, W, s * 1.09, 1.42, 1.38), box(.62, .05, .035, c, s * 1.09, 2.42, 1.38), box(.04, .85, .035, c, s * 1.38, 2.02, 1.38), box(.04, .85, .035, c, s * .8, 2.02, 1.38)); // 打開的車門
+    g.add(rod([x, 1.45, -.72], [x, 1.45, -.25], .016, c, 6), rod([x, 1.45, -.25], [x, .9, -.25], .016, c, 6)); }
+  g.add(box(.62, .32, 1.1, M.black, .1, 1.12, 0), mark('warn', .34, .17, .425, 1.13, .1, 1)); return g;
+}
+/** 土黃色柵欄車：上半部為直立木條 */
+export function slatWagon(L = 3.7) {
+  const g = deck(L), c = mat('#cfa273', { rough: .75 }), o = mat('#d9932f', { rough: .65 }), D = mat('#5a4030', { rough: .85 }); g.add(box(1.5, .06, L - .1, D, 0, .86, 0), box(1.56, .1, L - .04, D, 0, .84, 0), arch(L + .06, .83, .22, 2.46, '#b98a55'));
+  for (const s of [-1, 1]) { g.add(box(.05, .78, L - .1, c, s * .77, 1.28, 0), box(.05, .08, L - .1, c, s * .77, 2.44, 0), box(.06, .03, L - .1, D, s * .772, 1.5, 0)); for (let i = 0; i < 13; i++) g.add(box(.04, .76, i % 4 ? .06 : .1, o, s * .77, 2.04, -L / 2 + .1 + i * (L - .2) / 12)); const z = s * (L / 2 - .05); g.add(box(1.58, 1.58, .05, c, 0, 1.68, z), box(1.3, .14, .05, c, 0, 2.52, z)); } return g;
+}
+
+export const KIND = { green: () => greenCoach(), mural: muralCoach, blue: () => coach('#1f3f8c'), sky: () => railcar(), slat: () => slatWagon(), yellow: () => boxWagon(), long: () => boxWagon('#e8e6da', 5.4), caboose: () => caboose(), peach: () => caboose('#dba679'), flat: () => flatCar(), plain: () => flatCar(2.9, false), btank: () => blackTank(), ltank: () => tankCar('#25282c', 4.6), boxtank: () => boxTank(), greentank: () => tankCar('#1f7a4d', 3.3), low: () => sideWagon(), navy: () => sideWagon({ L: 2.9, h: .62, color: '#2d3a4d' }), high: () => sideWagon({ L: 3.6, h: 1.25, ribs: 7, logo: false }), frame: () => frameWagon(), crew: () => frameWagon(true), cane: () => stakeWagon(), loco: () => hitachiLoco('') };
 /** 同型車輛共用模型：把原型合批後以 InstancedMesh 複製。list=[{x,z,ry}…] */
 export function stamp(proto, list) {
   proto.traverse(o => { o.userData.dyn = false; }); fuse(proto); bake(proto); proto.updateMatrixWorld(true); const out = group(), m = new THREE.Matrix4(), q = new THREE.Object3D();

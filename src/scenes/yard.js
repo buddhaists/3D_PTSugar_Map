@@ -20,15 +20,15 @@ export const SEATS = CARS.map(([zone, k, x, z, say, o = {}]) => { const p = seat
 /** 編號牌、打開的引擎蓋等只屬於某一輛車的零件 */
 export const extras = list => group(numberPlates(list), list.filter(c => c.open).map(openHood));
 export const SLOT = Object.fromEntries(SEATS.filter(c => LOCO[c.k]).map(c => [c.k, c]));
-export const KNAME = { yellow: '黃色棚車', caboose: '黃色守車', peach: '粉橘守車', greentank: '綠色罐車', btank: '黑色罐車', ltank: '黑色長罐車', boxtank: '黑色水箱車', low: '黑色矮邊車', navy: '深藍矮邊車', high: '黑色高邊車', frame: '橘框工作車', crew: '橘框工作車（有屋頂）', cane: '開放車廂', loco: '內燃機車', flat: '平車', plain: '平車', blue: '深藍客車', mural: '彩繪客車', green: '淺綠客車', sky: '淺藍車廂', long: '長車廂' };
-/** 第 4 區南段的水泥軌道座，兩側漆紅邊；長度依照片估計 */
-const plinth = add => { const c = CUR[4], pts = []; for (let i = 0; i <= 14; i++) { const p = c.getPointAt(.3 + i * .05); pts.push([p.x, p.z]); } add(ribbon(pts, 2.3, mat('#77736c', { pattern: 'plaster', rough: .9 }), .165)); for (const s of [-1, 1]) add(ribbon(pts, .12, mat('#a8443f', { rough: .8 }), .175, { off: s * 1.15 })); const e = c.getPointAt(1), t = c.getTangentAt(1); add(at(box(2.42, .17, .06, mat('#8d8980', { rough: .9 })), e.x, .085, e.z, Math.atan2(t.x, t.z))); };
+export const KNAME = { yellow: '黃色棚車', caboose: '黃色守車', peach: '粉橘守車', greentank: '綠色罐車', btank: '黑色罐車', ltank: '黑色長罐車', boxtank: '黑色水箱車', low: '黑色矮邊車', navy: '深藍矮邊車', high: '黑色高邊車', frame: '橘框工作車', crew: '橘框工作車（有屋頂）', cane: '開放車廂', loco: '內燃機車', flat: '平車', plain: '平車', blue: '深藍客車', mural: '彩繪客車', green: '淺綠客車', sky: '淺藍軌道車', slat: '土黃柵欄車', long: '長車廂' };
+/** 第 4 區南段與第 5 區北段的水泥軌道座，兩側漆紅邊；長度依照片估計 */
+const plinth = (add, no, a, b) => { const c = CUR[no], pts = []; for (let i = 0; i <= 14; i++) { const p = c.getPointAt(a + i / 14 * (b - a)); pts.push([p.x, p.z]); } add(ribbon(pts, 2.3, mat('#77736c', { pattern: 'plaster', rough: .9 }), .165)); for (const s of [-1, 1]) add(ribbon(pts, .12, mat('#a8443f', { rough: .8 }), .175, { off: s * 1.15 })); for (const u of [a, b]) { const e = c.getPointAt(u), t = c.getTangentAt(u); add(at(box(2.42, .17, .06, mat('#8d8980', { rough: .9 })), e.x, .085, e.z, Math.atan2(t.x, t.z))); } };
 /** 建立展示區。onCar、onLoco、onTool 用來加上點擊行為。回傳試駕環線的曲線 */
 export function buildYard(add, { mobile = false, onCar, onLoco, onTool } = {}) {
     /* ---------- 展示軌道與車輛 ---------- */
     const bal = [], r = rng(11), stone = (c, n, w = 1.9) => { for (let i = 0; i < n; i++) { const u = r(), p = c.getPointAt(u), t = c.getTangentAt(u), k = (r() - .5) * w; bal.push({ x: p.x + t.z * k, y: .03, z: p.z - t.x * k, s: .5 + r(), ry: r() * 6, c: ['#8d857a', '#a29a8d', '#776f66'][r() * 3 | 0] }); } }, bed = mat('#a0978a', { pattern: 'gravel', scale: 1.6 });
     for (const k in CUR) { const L = CUR[k].getLength(); add(track(CUR[k], L), ribbon(CUR[k], 2.1, bed, .02)); stone(CUR[k], Math.round(L * (mobile ? 4 : 9))); }
-    const byKind = {}; for (const c of SEATS) if (!LOCO[c.k]) (byKind[c.k] ||= []).push(c); for (const k in byKind) { const g = stamp(KIND[k](), byKind[k]); add(g); onCar?.(g, byKind[k], KNAME[k]); } add(extras(SEATS)); plinth(add);
+    const byKind = {}; for (const c of SEATS) if (!LOCO[c.k]) (byKind[c.k] ||= []).push(c); for (const k in byKind) { const g = stamp(KIND[k](), byKind[k]); add(g); onCar?.(g, byKind[k], KNAME[k]); } add(extras(SEATS)); plinth(add, 4, .3, 1); plinth(add, 5, 0, .5);
     for (const k in LOCO) { const o = LOCO[k].f(), c = SLOT[k]; let inn; o.traverse(p => { if (p !== o) p.userData.dyn = !!p.userData.keep; if (p.isLOD) inn = p.levels[0].object; }); if (inn) { fuse(inn); bake(inn); } fuse(o); bake(o); at(o, c.x, 0, c.z, c.ry); add(o); onLoco?.(o, k); }
 
     /* ---------- 農機具 ---------- */
