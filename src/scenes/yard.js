@@ -1,5 +1,6 @@
 // 五分車展示區的軌道、車輛、農機具與試駕環線。火車場景與園區全景共用，位置見 data/campus.js
-import { THREE, mat, instanced, track, fuse, bake, rng, at, group, steamLoco, xizhouLoco, hitachiLoco, diemaLoco } from '../core/kit.js';
+import { THREE, mat, instanced, track, fuse, bake, rng, at, group, steamLoco, xizhouLoco, diemaLoco } from '../core/kit.js';
+import { hitachiLoco } from './loco-hitachi.js';
 import { TRACKS, CARS, TOOLS, LOOP } from '../data/campus.js';
 import { ribbon, curveOf, board } from './campus-site.js';
 import { KIND, stamp, tool } from './rolling.js';
