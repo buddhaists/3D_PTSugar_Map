@@ -5,7 +5,9 @@ import { voice } from './core/voice.js';
 import { audio } from './core/audio.js';
 import { progress, BADGES } from './core/progress.js';
 import { $, el, Console, modal, lightbox, toast } from './core/ui.js';
-import { SURE } from './data/shanhua.js';
+import { SURE as SURE_FAC } from './data/shanhua.js';
+import { SURE_PT } from './data/campus.js';
+const SURE = { ...SURE_FAC, ...SURE_PT };
 
 const SCENES = [
   { id: 'lobby', title: '大廳沙盤', load: () => import('./scenes/lobby.js') },
