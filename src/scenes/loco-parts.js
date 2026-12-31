@@ -68,8 +68,8 @@ export function knuckle(g, z, d) { const K = M.black; const c = new THREE.Group(
 /** 司機座椅，y0 是地板高度 */
 export function driverSeat(y0) { const g = group(); const V = mat('#6fbdb0', { rough: .38 }), seat = rr(0, 0, .4, .38, .13, THREE.Shape), sg = new THREE.ExtrudeGeometry(seat, { depth: .07, bevelEnabled: true, bevelThickness: .025, bevelSize: .02, bevelSegments: 4, curveSegments: 8 }), st = new THREE.Mesh(sg, V); st.castShadow = st.receiveShadow = true; g.add(place(st, 0, 1.56, 0, -HALF)); const bk = new THREE.Mesh(new THREE.ExtrudeGeometry(rr(0, 0, .36, .26, .07, THREE.Shape), { depth: .035, bevelEnabled: true, bevelThickness: .014, bevelSize: .014, bevelSegments: 3, curveSegments: 6 }), V); bk.castShadow = true; g.add(place(bk, 0, 1.88, .26, -.1)); for (const s of [-1, 1]) g.add(pipe([[s * .1, 1.53, .13], [s * .1, 1.52, .28], [s * .1, 1.6, .34], [s * .1, 1.86, .31]], .012, mat(TURQ, { rough: .55 }), 8)); g.add(cyl(.03, .03, .4, mat('#609b8f', { rough: .6 }), 0, 1.33, 0, 16), cyl(.045, .05, .05, mat(TURQ, { rough: .55 }), 0, 1.49, 0, 16)); for (let i = 0; i < 4; i++) g.add(place(box(.045, .025, .24, mat(TURQ, { rough: .55 })), Math.sin(i * HALF + .4) * .12, y0 + .02, Math.cos(i * HALF + .4) * .12, 0, i * HALF + .4)); return g; }
 
-/* ---------- 可以開關的窗戶 ----------
-   每輛車的窗戶列在 g.wins：kind 是 front、side、back，v 是打開的程度（0 關、1 全開），set(v) 改變位置 */
+/* ---------- 可以開關的門窗 ----------
+   每輛車的門窗列在 g.wins：kind 是 front、side、back、door，v 是打開的程度（0 關、1 全開），set(v) 改變位置 */
 /** 可動的零件組；keep 讓展示中的車頭合批時也保留它 */
 const live = (...c) => { const o = group(...c); o.userData.dyn = o.userData.keep = true; return o; };
 /** 撐桿、旋鈕和推拉窗很細，不投影，省下陰影的繪製次數 */
@@ -83,3 +83,7 @@ export function hungWin(g, F, { x, y, z, d, max, open, w, h, m, foot: [fx, fy, f
 }
 /** 側面推拉窗：pane 沿車長方向從 z0（關）滑到 z1（開） */
 export function slideWin(g, pane, { x, y, z, w, h, z0, z1, v }) { const o = thin(live(...pane)); return addWin(g, { kind: 'side', name: '側窗', say: ['側窗關起來了。', '側窗往後推開了。這種窗戶在軌道上左右滑動，不會伸到車外，經過樹木或月台也不會撞到。'], hit: [[x, y, z], [.08, h, w]], v, move: [o], set: q => { o.position.z = z0 + (z1 - z0) * q; } }); }
+/** 側面滑門：門在側牆內側，先往車內讓開一點，再往前滑 len，停在側窗後面。s 是左（1）右（-1） */
+export function slideDoor(g, parts, { s, x, y, z, w, h, len, v }) { const o = live(...parts); return addWin(g, { kind: 'door', name: '車門', say: ['車門關起來了。開車的時候，門一定要關好。', '車門往前滑開了，停在側窗的後面。滑門不用往外推，駕駛艙再小也不會卡到人。'], hit: [[x, y, z], [.08, h, w]], v, move: [o], set: q => o.position.set(-s * .016 * Math.min(1, q * 8), 0, len * q) }); }
+/** 往內開的車門：door 以中心為原點、朝 +z，鉸鏈在後緣，全開時靠在後牆上 */
+export function swingDoor(g, door, { s, x, y, z, w, h, back, v }) { const o = live(...door.children); o.children.forEach(c => { c.position.x -= s * w / 2; }); return addWin(g, { kind: 'door', name: '車門', say: ['車門關起來了。開車的時候，門一定要關好。', '車門往裡面推開了，靠在後面的牆上。門往內開，就不會打到站在外面的人。'], hit: [[s * x, y, z], [.08, h, w]], v, move: [o], set: q => { o.position.set(s * x, 0, z - w / 2 + (back - z + w / 2) * q); o.rotation.y = s * HALF * (1 - q); } }); }
