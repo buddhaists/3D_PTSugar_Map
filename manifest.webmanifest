@@ -18,6 +18,7 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "糖廠全景", "url": "./index.html#campus" },
     { "name": "製糖工廠", "url": "./index.html#factory" },
     { "name": "火車與歷史公園", "url": "./index.html#park" },
     { "name": "牛刀小試闖關", "url": "./index.html#quiz" }

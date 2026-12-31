@@ -72,6 +72,8 @@ export class Engine {
     if (this.root && this.sunRange < 200) { const g = this.walk || this.rideFn ? this.cam.position : this.ctl.target, q = 4; const x = Math.round(g.x / q) * q, z = Math.round(g.z / q) * q; if (x !== this.sun.target.position.x || z !== this.sun.target.position.z) { this.sun.target.position.set(x, 0, z); this.sun.position.set(x, 0, z).add(this.sunOff); } }
     this.sky.position.copy(this.cam.position); this.r.render(this.scene, this.cam); this.drawLabels(); this.adapt(dt);
   }
+  /** 以指定大小重畫一格並取回影像（明信片用） */
+  capture(w, h) { const c = document.createElement('canvas'), { cam, r } = this, fov = cam.fov; c.width = w; c.height = h; r.setPixelRatio(1); r.setSize(w, h, false); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = fov > 52 ? 46 : fov; cam.updateProjectionMatrix(); r.render(this.scene, cam); c.getContext('2d').drawImage(r.domElement, 0, 0, w, h); r.setPixelRatio(this.pr); this.resize(); r.render(this.scene, cam); return c; }
   adapt(dt) { if (document.hidden) return; this.slow = dt > .034 ? this.slow + 1 : Math.max(0, this.slow - .5); if (this.slow > 90 && this.pr > 1) { this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.resize(); this.slow = 0; } }
   /** 零件標籤排在機具兩側，用細線連到零件上，彼此不重疊 */
   spread(L) { if (!L.length) return; const m = L.reduce((s, l) => s + l.sx, 0) / L.length, x0 = Math.min(...L.map(l => l.sx)), x1 = Math.max(...L.map(l => l.sx)), H = this.canvas.clientHeight; L.sort((a, b) => a.sx - b.sx); const half = Math.ceil(L.length / 2);

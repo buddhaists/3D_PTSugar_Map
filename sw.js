@@ -1,6 +1,6 @@
 // 離線快取：程式與模型函式庫先存好，照片在背景補存，地圖圖磚只快取看過的
 // 換掉照片或 vendor 函式庫時，請把 VERSION 的數字加 1，使用者才會拿到新版
-const VERSION = 'ptsugar-v7', TILES = 'ptsugar-tiles', TILE_MAX = 600;
+const VERSION = 'ptsugar-v8', TILES = 'ptsugar-tiles', TILE_MAX = 600;
 const CORE = [
   "./",
   "index.html",
@@ -19,6 +19,7 @@ const CORE = [
   "src/core/kit.js",
   "src/core/plan.js",
   "src/core/progress.js",
+  "src/core/share.js",
   "src/core/ui.js",
   "src/core/voice.js",
   "src/data/campus.js",
@@ -28,7 +29,10 @@ const CORE = [
   "src/data/shanhua.js",
   "src/data/sites.js",
   "src/main.js",
+  "src/scenes/campus.js",
+  "src/scenes/campus-city.js",
   "src/scenes/campus-site.js",
+  "src/scenes/campus-sky.js",
   "src/scenes/factory.js",
   "src/scenes/cycle.js",
   "src/scenes/farm.js",
@@ -40,10 +44,12 @@ const CORE = [
   "src/scenes/museum-shell.js",
   "src/scenes/museum.js",
   "src/scenes/office.js",
+  "src/scenes/office-shell.js",
   "src/scenes/park-items.js",
   "src/scenes/park.js",
   "src/scenes/quiz.js",
   "src/scenes/rolling.js",
+  "src/scenes/yard.js",
   "vendor/gsap.min.js",
   "vendor/maplibre-gl-worker.mjs",
   "vendor/maplibre-gl.css",
