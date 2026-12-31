@@ -44,7 +44,7 @@ async function go(id, stop = -1, keepAuto = false) {
 }
 const offset = () => { const c = $('#card'), on = !c.hidden, m = innerWidth <= 860; engine.setOffset(on && !m && !engine.walk ? (innerWidth > 1180 ? c.offsetWidth * .5 - 90 : c.offsetWidth * .5 - 60) : 0, on && m && !c.classList.contains('shut') && innerHeight > 480 ? innerHeight * .19 : 0); };
 new MutationObserver(offset).observe($('#card'), { attributes: true, attributeFilter: ['hidden', 'class'] }); addEventListener('resize', offset);
-function home(d = 1.8) { const h = app.def.home; if (!h) return; if (app.def.type === 'map') app.inst.home(); else engine.fly(h[0], h[1], d); }
+function home(d = 1.8) { const h = app.def.home; if (!h) return; if (app.def.type === 'map') app.inst.home(); else engine.fly(h[0], h[1], d, h[2]); }
 
 /* ---------- 導覽點 ---------- */
 function paintStops() { $('#stopList').replaceChildren(...app.stops.map((s, i) => { const seen = progress.seen(app.scene).includes(s.id); return el('li', {}, el('button', { type: 'button', className: i === app.cur ? 'cur' : '', onclick: () => userStop(i) }, el('b', { textContent: s.no ?? i + 1 }), el('span', { textContent: s.name }), el('em', { textContent: seen ? '✓' : '', title: '看過了' }))); })); app.stops.forEach((s, i) => s._l?.el.classList.toggle('cur', i === app.cur)); const c = $('#stopList .cur'); c?.scrollIntoView({ block: 'nearest' }); }
@@ -52,7 +52,7 @@ function userStop(i) { audio.play('click'); const a = app.auto; if (a) setAuto(f
 async function showStop(i) {
   const s = app.stops[i]; if (!s) return false; const my = ++stamp; app.leave?.(); app.leave = null; app.cur = i; if (engine.walk) engine.setWalk(false);
   const n = progress.see(app.scene, s.id); if (app.scene === 'museum' && n >= 5) progress.win(4); if (app.scene === 'map' && n >= 5) progress.win(7);
-  paintStops(); card(s, i); if (s.cam) engine.fly(s.cam[0], s.cam[1], 2.2); s.go?.(app);
+  paintStops(); card(s, i); if (s.cam) engine.fly(s.cam[0], s.cam[1], 2.2, s.cam[2]); s.go?.(app);
   app.leave = s.enter?.(app, app.auto) || null; const ok = await voice.say(s.text); return ok && my === stamp;
 }
 function card(s, i) {
@@ -103,7 +103,7 @@ $('#bVoice').onclick = () => {
   const r = el('input', { type: 'range', min: .7, max: 1.4, step: .1, value: voice.rate, ariaLabel: '語速', oninput: () => { voice.setRate(+r.value); ro.textContent = r.value + ' 倍'; } }), ro = el('span', { textContent: voice.rate + ' 倍' }), mu = el('input', { type: 'checkbox', checked: voice.muted, onchange: () => voice.setMuted(mu.checked) });
   modal('語音導覽設定', info, el('h3', { textContent: '語音' }), sel, el('h3', {}, '語速　', ro), r, el('p', {}, el('label', {}, mu, ' 靜音，只看字幕')), el('button', { className: 'act', type: 'button', textContent: '試聽', onclick: () => { stopTour(); voice.say('歡迎來到屏東糖廠，我們一起尋找甜甜的秘密。'); } }));
 };
-$('#bHelp').onclick = () => modal('操作說明', el('div', { html: `<h3>看</h3><p>滑鼠拖曳旋轉、滾輪縮放、右鍵平移。手機單指旋轉、雙指縮放與平移。迷路時按「回到全景」。</p><h3>飛</h3><p>「糖廠全景」可以看開場飛行、切換清晨到夜晚，還能把眼前的畫面拍成明信片，連同視角一起分享給朋友。</p><h3>聽</h3><p>「自動導覽」會依序走完全部場景。也可以點左邊清單或場景裡的編號牌，只聽一個地方。</p><h3>動手</h3><p>右邊導覽卡的深色操作台可以開動機器。場景裡的人物、火車、文物也能直接點。</p><h3>步行</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向鍵移動；手機用左下搖桿。</p><h3>快速鍵</h3><p><kbd>空白鍵</kbd> 播放或暫停導覽，<kbd>N</kbd> 下一個，<kbd>P</kbd> 上一個，<kbd>H</kbd> 回到全景。</p><h3>關於內容</h3><p>文史內容與照片來自屏東縣復興國小「甜甜秘密小隊」2019 年專題網站。3D 模型依照片、平面圖與尺寸記錄重建，沒有記錄的細部為示意。</p>` }), el('button', { className: 'act', type: 'button', textContent: '清除我的徽章與作答紀錄', onclick: e => { progress.reset(); e.target.textContent = '已清除'; paintStops(); if (app.scene === 'quiz') go('quiz'); } }));
+$('#bHelp').onclick = () => modal('操作說明', el('div', { html: `<h3>看</h3><p>滑鼠拖曳旋轉、滾輪縮放、右鍵平移。手機單指旋轉、雙指縮放與平移。迷路時按「回到全景」。</p><h3>飛</h3><p>「糖廠全景」可以看開場飛行、切換清晨到夜晚，還能把眼前的畫面拍成明信片，連同視角一起分享給朋友。</p><h3>聽</h3><p>「自動導覽」會依序走完全部場景。也可以點左邊清單或場景裡的編號牌，只聽一個地方。</p><h3>動手</h3><p>右邊導覽卡的深色操作台可以開動機器。場景裡的人物、火車、文物也能直接點。</p><h3>步行</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 或方向鍵移動；手機用左下搖桿。</p><h3>快速鍵</h3><p><kbd>空白鍵</kbd> 播放或暫停導覽，<kbd>N</kbd> 下一個，<kbd>P</kbd> 上一個，<kbd>H</kbd> 回到全景。</p><h3>關於內容</h3><p>文史內容與照片來自屏東縣復興國小「甜甜秘密小隊」2019 年專題網站。3D 模型依照片、平面圖與尺寸記錄重建，沒有記錄的細部為示意。</p><h3>版權標示</h3><p><a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hant" target="_blank" rel="license noopener">姓名標示─非商業性─禁止改作（CC BY-NC-ND 4.0）</a></p><p>本授權條款允許使用者重製、散布、傳輸著作，但不得為商業目的之使用，亦不得修改該著作。使用時必須按照著作人指定的方式表彰其姓名。</p><p>引用的照片、測繪圖、地圖資料與程式函式庫，權利仍屬原權利人，不在本授權範圍內。</p>` }), el('button', { className: 'act', type: 'button', textContent: '清除我的徽章與作答紀錄', onclick: e => { progress.reset(); e.target.textContent = '已清除'; paintStops(); if (app.scene === 'quiz') go('quiz'); } }));
 addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName) || $('#dlg').open || !$('#intro').hidden || document.body.classList.contains('planning')) return; const f = { Space: () => $('#bPlay').click(), KeyN: () => step(1), KeyP: () => step(-1), KeyH: () => $('#bHome').click() }[e.code]; if (f) { e.preventDefault(); f(); } });
 
 /* ---------- 啟動 ---------- */
