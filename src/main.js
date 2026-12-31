@@ -44,7 +44,7 @@ async function go(id, stop = -1, keepAuto = false) {
 }
 const offset = () => { const c = $('#card'), on = !c.hidden, m = innerWidth <= 860; engine.setOffset(on && !m && !engine.walk ? (innerWidth > 1180 ? c.offsetWidth * .5 - 90 : c.offsetWidth * .5 - 60) : 0, on && m && !c.classList.contains('shut') && innerHeight > 480 ? innerHeight * .19 : 0); };
 new MutationObserver(offset).observe($('#card'), { attributes: true, attributeFilter: ['hidden', 'class'] }); addEventListener('resize', offset);
-function home(d = 1.8) { const h = app.def.home; if (!h) return; if (app.def.type === 'map') app.inst.home(); else engine.fly(h[0], h[1], d); }
+function home(d = 1.8) { const h = app.def.home; if (!h) return; if (app.def.type === 'map') app.inst.home(); else engine.fly(h[0], h[1], d, h[2]); }
 
 /* ---------- 導覽點 ---------- */
 function paintStops() { $('#stopList').replaceChildren(...app.stops.map((s, i) => { const seen = progress.seen(app.scene).includes(s.id); return el('li', {}, el('button', { type: 'button', className: i === app.cur ? 'cur' : '', onclick: () => userStop(i) }, el('b', { textContent: s.no ?? i + 1 }), el('span', { textContent: s.name }), el('em', { textContent: seen ? '✓' : '', title: '看過了' }))); })); app.stops.forEach((s, i) => s._l?.el.classList.toggle('cur', i === app.cur)); const c = $('#stopList .cur'); c?.scrollIntoView({ block: 'nearest' }); }
@@ -52,7 +52,7 @@ function userStop(i) { audio.play('click'); const a = app.auto; if (a) setAuto(f
 async function showStop(i) {
   const s = app.stops[i]; if (!s) return false; const my = ++stamp; app.leave?.(); app.leave = null; app.cur = i; if (engine.walk) engine.setWalk(false);
   const n = progress.see(app.scene, s.id); if (app.scene === 'museum' && n >= 5) progress.win(4); if (app.scene === 'map' && n >= 5) progress.win(7);
-  paintStops(); card(s, i); if (s.cam) engine.fly(s.cam[0], s.cam[1], 2.2); s.go?.(app);
+  paintStops(); card(s, i); if (s.cam) engine.fly(s.cam[0], s.cam[1], 2.2, s.cam[2]); s.go?.(app);
   app.leave = s.enter?.(app, app.auto) || null; const ok = await voice.say(s.text); return ok && my === stamp;
 }
 function card(s, i) {

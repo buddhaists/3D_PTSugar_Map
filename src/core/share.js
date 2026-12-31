@@ -1,13 +1,13 @@
 // 分享：把目前畫面做成明信片，並產生「同一個視角、同一個時刻」的連結
 import { el, modal, toast } from './ui.js';
 import { audio } from './audio.js';
-import { KAI, FONT } from './kit.js';
+import { KAI, FONT, clamp } from './kit.js';
 const HOME = 'https://buddhaists.github.io/3D_PTSugar_Map/', W = 1500, H = 1120;
 /** 本機預覽時也給正式網址，貼出去才打得開 */
 const base = () => /^(localhost|127\.|\[)/.test(location.host) || location.protocol === 'file:' ? HOME : location.origin + location.pathname.replace(/index\.html$/, '');
-export const viewLink = app => { const { cam, ctl } = app.engine, n = v => Math.round(v * 10) / 10, s = app.inst?.sky; return `${base()}#${app.scene}${s ? '@' + [...cam.position.toArray(), ...ctl.target.toArray(), s.tod % 4].map(n).join(',') : ''}`; };
+export const viewLink = app => { const { cam, ctl } = app.engine, n = v => Math.round(v * 10) / 10, s = app.inst?.sky; return `${base()}#${app.scene}${s ? '@' + [...cam.position.toArray(), ...ctl.target.toArray(), s.tod % 4, ...(app.engine.lensK ? [app.engine.lens] : [])].map(n).join(',') : ''}`; };
 /** 解析連結裡的視角 */
-export const readView = h => { const v = (h.split('@')[1] || '').split(',').map(Number); return v.length === 7 && v.every(Number.isFinite) && v.slice(0, 6).every(x => Math.abs(x) < 900) ? { pos: v.slice(0, 3), tgt: v.slice(3, 6), tod: v[6] } : null; };
+export const readView = h => { const v = (h.split('@')[1] || '').split(',').map(Number); return (v.length === 7 || v.length === 8) && v.every(Number.isFinite) && v.slice(0, 6).every(x => Math.abs(x) < 900) ? { pos: v.slice(0, 3), tgt: v.slice(3, 6), tod: v[6], lens: clamp(v[7] || 0, 0, 100) } : null; };
 const LINES = ['我在屏東糖廠，找到甜甜的秘密', '這張空照圖，會長出一座糖廠', '七十公尺的大煙囪，今晚又亮了', '搭五分車，穿越屏東四百年'];
 
 function draw(shot, line, when) {
