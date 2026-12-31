@@ -1,7 +1,8 @@
 // 五分車展示區的軌道、車輛、農機具與試駕環線。火車場景與園區全景共用，位置見 data/campus.js
-import { THREE, mat, instanced, track, fuse, bake, rng, at, group, steamLoco, diemaLoco } from '../core/kit.js';
+import { THREE, mat, instanced, track, fuse, bake, rng, at, group, steamLoco } from '../core/kit.js';
 import { hitachiLoco } from './loco-hitachi.js';
 import { xizhouLoco } from './loco-xizhou.js';
+import { diemaLoco } from './loco-diema.js';
 import { TRACKS, CARS, TOOLS, LOOP } from '../data/campus.js';
 import { ribbon, curveOf, board } from './campus-site.js';
 import { KIND, stamp, tool } from './rolling.js';
@@ -23,7 +24,7 @@ export function buildYard(add, { mobile = false, onCar, onLoco, onTool } = {}) {
     const bal = [], r = rng(11), stone = (c, n, w = 1.9) => { for (let i = 0; i < n; i++) { const u = r(), p = c.getPointAt(u), t = c.getTangentAt(u), k = (r() - .5) * w; bal.push({ x: p.x + t.z * k, y: .03, z: p.z - t.x * k, s: .5 + r(), ry: r() * 6, c: ['#8d857a', '#a29a8d', '#776f66'][r() * 3 | 0] }); } }, bed = mat('#a0978a', { pattern: 'gravel', scale: 1.6 });
     for (const k in CUR) { const L = CUR[k].getLength(); add(track(CUR[k], L), ribbon(CUR[k], 2.1, bed, .02)); stone(CUR[k], Math.round(L * (mobile ? 4 : 9))); }
     const byKind = {}; for (const c of SEATS) if (!LOCO[c.k]) (byKind[c.k] ||= []).push(c); for (const k in byKind) { const g = stamp(KIND[k](), byKind[k]); add(g); onCar?.(g, byKind[k], KNAME[k]); }
-    for (const k in LOCO) { const o = LOCO[k].f(), c = SLOT[k]; o.traverse(p => { if (p !== o) p.userData.dyn = false; }); fuse(o); bake(o); at(o, c.x, 0, c.z, c.ry); add(o); onLoco?.(o, k); }
+    for (const k in LOCO) { const o = LOCO[k].f(), c = SLOT[k]; let inn; o.traverse(p => { if (p !== o) p.userData.dyn = !!p.userData.keep; if (p.isLOD) inn = p.levels[0].object; }); if (inn) { fuse(inn); bake(inn); } fuse(o); bake(o); at(o, c.x, 0, c.z, c.ry); add(o); onLoco?.(o, k); }
 
     /* ---------- 農機具 ---------- */
     const tg = group(), hit = []; for (const [, k, x, z, deg, c, s = 1] of TOOLS) { const o = at(tool(k, c), x, 0, z, deg * Math.PI / 180); o.scale.setScalar(s); tg.add(o); hit.push({ x, y: 1.2 * s, z, sx: 2.2 * s, sy: 2.4 * s, sz: (k === 'boom' ? 11 : 4) * s, ry: deg * Math.PI / 180 }); } fuse(tg); add(tg);

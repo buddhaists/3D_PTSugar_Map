@@ -268,7 +268,7 @@ function dieselBody({ body, hood, band, hazard, no, chimney, frame, twoLamp, exp
   if (exposedTank) for (const s of [-1, 1]) g.add(place(cap(.16, .55, M.red), s * .9, .68, -.1, Math.PI / 2)); if (name === 'DIEMA') { const d = sign('DIEMA', .4, .13, { bg: '#222', fg: '#eee' }); d.position.set(0, 2.1, z0 + hl / 2 + .012); g.add(d); } for (const s of [-1, 1]) g.add(rod([s * .8, 1.1, 2.5], [s * .8, 2.15, 2.5], .02, W, 6), rod([s * .98, 1.1, -.62], [s * .98, 2.3, -.62], .02, W, 6)); coupler(g, L / 2 + .12, 1); coupler(g, -L / 2 - .12, -1);
   const wheels = wheelset(g, [1.2, 0, -1.2], .32), R = rods ? [-1, 1].map(s => { const r = box(.05, .09, 2.5, mat('#ddd8c8', { rough: .3, metal: .7 }), s * .54, .54, 0); r.userData.dyn = true; g.add(r); return r; }) : []; return finishLoco(g, { wheels, rods: R, stack, r: .32, L, cab: [0, 2.42, -1.7] });
 }
-// 溪州牌 933 號在 scenes/loco-xizhou.js，日立牌 802 號在 scenes/loco-hitachi.js
+// 溪州牌 933 號在 scenes/loco-xizhou.js，日立牌 802 號在 scenes/loco-hitachi.js，德馬牌 113 號在 scenes/loco-diema.js；下面是製糖工場 186 號用的簡化版
 export const diemaLoco = (no = '113') => dieselBody({ body: '#f09a1c', hood: '#f0a02a', band: 0, hazard: 0, no, chimney: '', frame: '#b3262b', exposedTank: 1, name: 'DIEMA' });
 function finishLoco(g, o) { g.userData.dyn = true; let a = 0; Object.assign(g, o); bake(g); g.roll = d => { a += d / o.r; o.wheels.forEach(w => w.rotation.x = a); o.rods.forEach((r, i) => { const b = a + i * Math.PI / 2; r.position.y = .53 + Math.sin(-b) * .13; r.position.z = -.22 * (o.steam ? 1 : 0) + Math.cos(b) * .13; }); }; return g; }
 export function wagon(kind = 'cane') {
