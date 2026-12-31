@@ -1,6 +1,6 @@
 // 離線快取：程式與模型函式庫先存好，照片在背景補存，地圖圖磚只快取看過的
 // 換掉照片或 vendor 函式庫時，請把 VERSION 的數字加 1，使用者才會拿到新版
-const VERSION = 'ptsugar-v3', TILES = 'ptsugar-tiles', TILE_MAX = 600;
+const VERSION = 'ptsugar-v4', TILES = 'ptsugar-tiles', TILE_MAX = 600;
 const CORE = [
   "./",
   "index.html",
@@ -21,6 +21,7 @@ const CORE = [
   "src/core/progress.js",
   "src/core/ui.js",
   "src/core/voice.js",
+  "src/data/machines.js",
   "src/data/quiz.js",
   "src/data/shanhua.js",
   "src/data/sites.js",
@@ -28,6 +29,7 @@ const CORE = [
   "src/scenes/factory.js",
   "src/scenes/farm.js",
   "src/scenes/lobby.js",
+  "src/scenes/machines.js",
   "src/scenes/map.js",
   "src/scenes/museum.js",
   "src/scenes/office.js",

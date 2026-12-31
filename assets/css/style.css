@@ -110,6 +110,7 @@ dialog{border:0;border-radius:4px;padding:0;max-width:min(920px,94vw);max-height
 body:has(#card:not([hidden])) #tools2{max-width:calc(100vw - 264px - min(400px,36vw))}
 .pos p{margin:0}.pos .sure{font-size:14px;font-weight:700}.sure i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}.pos button{border:1px solid var(--line);background:#fff;border-radius:3px;font-size:14px;padding:4px 11px;min-height:34px;margin:5px 0 3px}.pos button:hover{background:var(--card2)}
 .lbl.stk{background:#c3201f;color:#fff;border:2px solid #fff;font:700 14px/22px var(--sans);width:27px;height:27px;text-align:center;border-radius:4px}
+.lbl.part{background:#fffdf4f0;color:#2a2013;border-left:3px solid var(--maroon);font:700 13px/1.5 var(--sans);padding:1px 8px 1px 2px;border-radius:2px;pointer-events:none}.lbl.part i{position:absolute;top:50%;height:2px;margin-top:-1px;background:#fffdf4;box-shadow:0 0 0 .5px #2a201399;transform-origin:0 50%;pointer-events:none}.lbl.part i::after{content:'';position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 1.5px #2a2013}.lbl.part b{display:inline-block;min-width:18px;margin-right:5px;text-align:center;color:var(--maroon)}
 .lbl.flr{background:#1c211bd9;color:#ffd35c;font:700 13px/1.5 var(--sans);padding:1px 8px;border-radius:2px}
 /* 平面圖檢視器 */
 #plan{position:fixed;z-index:17;inset:56px 0 0 0;background:#e9ebe5;color:#1c211b;display:flex;flex-direction:column}
