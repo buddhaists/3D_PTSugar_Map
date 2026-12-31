@@ -1,10 +1,11 @@
 // 屏東糖廠文物館：一館（東側，約 28 坪）與二館（西側，39 坪），中間以連通廊相接
 // 建物位置依空照，館內隔間依 2019 年的館內導覽圖；導覽圖的上方是南邊，跟空照圖上下左右相反
 import { THREE, box, cyl, cone, sph, cap, torus, plane, group, at, place, mat, M, sign, photo, person, rod, smoke, screen, canvasTex, rng, track, KAI, FONT, IMG } from '../core/kit.js';
-import { M1, M2, TRACKS, CARS } from '../data/campus.js';
+import { M1, M2, TRACKS } from '../data/campus.js';
 import { buildCampus, ribbon, curveOf } from './campus-site.js';
 import { museum1, museum2, hallway, forecourt } from './museum-shell.js';
 import { KIND, stamp } from './rolling.js';
+import { SEATS, extras } from './yard.js';
 import { stoneMill, bombFish, peaceStele, toriiBust, parkSigns } from './park-items.js';
 let S = {};
 const HALF = Math.PI / 2;
@@ -40,7 +41,7 @@ const def = {
   build(app) {
     const { engine } = app, root = group(), add = (...o) => root.add(...o); S = { open: true, k: 1 };
     const { near } = buildCampus(add, { mobile: engine.mobile, wide: false }); add(forecourt(), stoneMill(), bombFish(app).g, peaceStele(), toriiBust({ compass: false }).g, parkSigns());
-    { const c = curveOf(TRACKS[1]), L = c.getLength(); add(track(c, L), ribbon(c, 2.1, mat('#a0978a', { pattern: 'gravel', scale: 1.6 }), .02)); const by = {}; for (const [no, k, x, z, say] of CARS) if (no === 1) { let b = 0, d = 1e9; for (let i = 0; i <= 200; i++) { const p = c.getPoint(i / 200), q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; b = i / 200; } } const p = c.getPoint(b), t = c.getTangent(b); (by[k] ||= []).push({ x: p.x, z: p.z, ry: Math.atan2(-t.x, -t.z), say }); } for (const k in by) { const g = stamp(KIND[k](), by[k]); add(g); engine.onClick(g, h => { app.audio.play('click'); app.say(by[k][h.inst].say); }, '第 1 區的車輛'); } }
+    { const c = curveOf(TRACKS[1]), L = c.getLength(); add(track(c, L), ribbon(c, 2.1, mat('#a0978a', { pattern: 'gravel', scale: 1.6 }), .02)); const cars = SEATS.filter(c => c.zone === 1), by = {}; for (const c of cars) (by[c.k] ||= []).push(c); add(extras(cars)); for (const k in by) { const g = stamp(KIND[k](), by[k]); add(g); engine.onClick(g, h => { app.audio.play('click'); app.say(by[k][h.inst].say); }, '第 1 區的車輛'); } }
     const m1 = museum1(), m2 = museum2(), hw = hallway(), a = m1.g, b = m2.g, hg = hw.g; add(a, b, hg); const RF = [m1, m2, hw];
     const put = (g, o, x, y, z, ry = 0) => { at(o, x, y, z, ry); g.add(o); return o; }, YEL = mat('#d9a22e', { rough: .6 }), WH = mat('#f1efe8', { pattern: 'plaster', scale: 2 }), WOOD = mat('#a8693a', { pattern: 'wood', scale: 1 });
     const part = (g, x0, x1, z0, z1, m = WH, h = 2.7) => { const o = box(x1 - x0, h, z1 - z0, m, (x0 + x1) / 2, .1 + h / 2, (z0 + z1) / 2); g.add(o); return o; };
