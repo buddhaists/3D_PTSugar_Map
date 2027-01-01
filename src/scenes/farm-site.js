@@ -36,11 +36,9 @@ export function buildSite(app, add, S, { tasG, tasM, clear, stops }) {
   const patch = (e0, e1, s0, s1, m, y) => { const b = box4([e0, e1, s0, s1]); add(flat(b.w, b.d, m, b.x, y, b.z)); };
 
   /* ---------- 地面與道路 ---------- */
-  add(flat(620, 620, grass, 0, -.12, 0));
   const RY = -Math.atan(.43), hx = 0, hz = 127.5; // 門前馬路：東南東走向
   add(flat(420, 9.5, asphalt, hx, 0, hz, RY)); const line = (off, w, m) => add(flat(420, w, m, hx - Math.sin(RY) * -off, .03, hz + Math.cos(RY) * off, RY)); line(3.9, .16, M.white); line(-3.9, .16, M.white);
   const dash = []; for (let i = -24; i < 25; i++) dash.push({ x: i * 8 * Math.cos(RY), y: .03, z: hz - i * 8 * Math.sin(RY), ry: RY }); add(instanced(new THREE.BoxGeometry(3.4, .01, .14), M.white, dash, false));
-  { const f = flat(420, 150, pale, Math.sin(RY) * 84, -.06, hz + Math.cos(RY) * 84, RY); add(f); } // 馬路北側的休耕田
   patch(-5.4, 1, 0, 25, asphalt, 0); patch(-6.2, -1.4, -25, 26, asphalt, 0); // 大門車道
   patch(-13, -3.5, 22, 56, asphalt, .01); patch(-12.5, -6.4, 55, 99, asphalt, 0); patch(-16.5, -12, 97, 200, lane, -.02); // 南北向主路
   patch(-12, 55, 52.8, 57, asphalt, -.01); patch(-52, 36, 96.6, 99.6, asphalt, -.02); patch(-60, 50, 200.4, 204.4, lane, -.03); // 東西向
@@ -136,8 +134,8 @@ export function buildSite(app, add, S, { tasG, tasM, clear, stops }) {
   {
     const list = [], tags = [], fl = []; let k = 0; for (const [s0, s1] of [[208.5, 221.5], [224.5, 232.5], [235.5, 244]]) { patch(3, 41, s0 - 1, s1 + 1, soil, -.02); for (let s = s0; s <= s1; s += mob ? 2.7 : 1.35) for (let v = 0; v < 7; v++) { k++; const h = 1.25 + ((k * 7) % 11) * .06, c = ['#ffffff', '#eaffc8', '#ffe6b8', '#d6f2c4', '#ffeccc', '#d4ecd0'][(k * 5) % 6]; for (let i = 0; i < 6; i++) { const e = 3.7 + v * 5.35 + i * .84; list.push({ x: -e + (r() - .5) * .2, z: 100 - s + (r() - .5) * .2, s: h * (.92 + r() * .16), ry: r() * 6, c }); if ((k * 3) % 17 === 0 && i % 2) fl.push({ x: -e, y: h * 1.95, z: 100 - s, s: .95, ry: r() * 6 }); } if (s === s0) tags.push({ x: -(3.3 + v * 5.35), y: .75, z: 100 - s0 + .9 }); } }
     add(lowField(list), instanced(tasG.clone(), tasM('#d8c2b4'), fl, false), instanced(new THREE.BoxGeometry(.34, .24, .03), M.white, tags), instanced(new THREE.BoxGeometry(.03, .75, .03), M.wood, tags.map(t => ({ ...t, y: .37 })))); const crop = (e0, e1, s0, s1, st, h, rows) => { const L = []; patch(e0, e1, s0, s1, soil, -.04); for (let e = e0 + .8; e < e1; e += st * (rows ? .7 : 1)) for (let s = s0 + .8; s < s1; s += st * (rows ? 1.4 : 1)) L.push({ x: -e, z: 100 - s, s: h * (.85 + r() * .3), ry: r() * 6 }); add(lowField(L)); }; const q = mob ? 2.3 : 1.55; crop(56, 106, 183, 202, q, .75, 1); crop(3, 40, 250, 262, q, .5, 1); crop(-60, -14, 207, 224, q * 1.4, .4, 1);
-    patch(69, 90, 108.5, 149, soil, -.02); patch(62, 69, 104, 149, pale, -.07); patch(108, 200, 115, 150, mat('#7f9c52', { pattern: 'grass', scale: 5 }), -.05); patch(110, 200, 160, 200, soil, -.05); patch(54, 130, 206, 262, soil, -.05); patch(-60, -8, 226, 262, mat('#93a35e', { pattern: 'grass', scale: 6 }), -.06);
-    patch(61, 210, 26, 98, mat('#5f8a45', { pattern: 'grass', scale: 6 }), -.08); patch(-98, -54, 38, 162, pale, -.07);
+    patch(69, 90, 108.5, 149, soil, -.02); patch(62, 69, 104, 149, pale, -.07); patch(-60, -8, 226, 262, mat('#93a35e', { pattern: 'grass', scale: 6 }), -.06);
+    patch(-98, -54, 38, 162, pale, -.07);
   }
   /* ---------- 1 光期室：四間、四組軌道；最西邊一間是 LED ---------- */
   {
