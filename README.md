@@ -1,4 +1,4 @@
-# 屏糖找甜頭｜屏東糖業 3D 實境教材
+# 屏糖找甜頭—尋尋覓覓 甜甜秘密
 
 以屏東糖廠為中心，用 3D 場景、語音導覽和動手操作，認識屏東平原的糖業歷史、建築、文物、火車、製糖與甘蔗育種。
 
@@ -177,7 +177,7 @@ Babylon.js、CesiumJS 與上面的函式庫功能重疊，所以沒有加入，�
 
 使用時請這樣標示姓名：
 
-> 「屏糖找甜頭｜屏東糖業 3D 實境教材」，David Kao，CC BY-NC-ND 4.0，<https://buddhaists.github.io/3D_PTSugar_Map/>
+> 「屏糖找甜頭—尋尋覓覓 甜甜秘密」，David Kao，CC BY-NC-ND 4.0，<https://buddhaists.github.io/3D_PTSugar_Map/>
 
 `vendor/` 裡的第三方函式庫不在本授權範圍內，各依[原本的授權](#使用的技術)。授權條款全文在 [`LICENSE`](LICENSE)。
 
