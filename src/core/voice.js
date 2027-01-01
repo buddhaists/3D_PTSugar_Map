@@ -1,8 +1,10 @@
 // 語音導覽：Web Speech API，優先使用台灣華語（zh-TW）語音；沒有語音時以字幕計時播放
 const DIGIT = '〇一二三四五六七八九';
-/** 讀音修正：年份逐字念、「廍」念ㄅㄨˋ、單位念成中文 */
+/** 「長」念ㄓㄤˇ的語境：生長（長出來、長大、越長越高）與職稱（場長、車長）。其餘念ㄔㄤˊ，不處理 */
+const grow = s => s.replace(/長(?=出|大(?!約)|成|得|回|在|了|相|勢|葉|高|最快|三根)/g, '掌').replace(/(越)長(?=越)|(月)長(?=的)|([生成場廠])長(?![廊排約度長])|(車)長(?=和|推算)/g, m => m[0] + '掌');
+/** 讀音修正：「長」念ㄓㄤˇ時換成同音的「掌」、年份逐字念、「廍」念ㄅㄨˋ、單位念成中文 */
 export function speakable(s) {
-  return s.replace(/<[^>]+>/g, '').replace(/(\d{4})(?=\s*年|到|至)/g, m => [...m].map(d => DIGIT[d]).join('')).replace(/ROC\s*(\d+)/g, 'R O C $1').replace(/廍/g, '部').replace(/緱/g, '勾').replace(/轆/g, '鹿').replace(/㎡|m²/g, '平方公尺').replace(/°C/g, '度').replace(/kg/g, '公斤').replace(/mm/g, '毫米').replace(/km\/h/g, '公里').replace(/[「」『』（）()《》〈〉]/g, ' ').replace(/[–—～]/g, '到').replace(/＝|=/g, '等於').replace(/×/g, '乘以');
+  return grow(s.replace(/<[^>]+>/g, '')).replace(/(\d{4})(?=\s*年|到|至)/g, m => [...m].map(d => DIGIT[d]).join('')).replace(/ROC\s*(\d+)/g, 'R O C $1').replace(/廍/g, '部').replace(/緱/g, '勾').replace(/轆/g, '鹿').replace(/㎡|m²/g, '平方公尺').replace(/°C/g, '度').replace(/kg/g, '公斤').replace(/mm/g, '毫米').replace(/km\/h/g, '公里').replace(/[「」『』（）()《》〈〉]/g, ' ').replace(/[–—～]/g, '到').replace(/＝|=/g, '等於').replace(/×/g, '乘以');
 }
 export const sentences = s => s.replace(/<[^>]+>/g, '').match(/[^。！？\n]+[。！？]*[」』）]*/g)?.map(x => x.trim()).filter(Boolean) || [];
 class Voice {
