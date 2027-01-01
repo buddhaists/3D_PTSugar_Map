@@ -94,6 +94,7 @@ manifest.webmanifest     PWA 設定
 sw.js                    離線快取
 .nojekyll                讓 GitHub Pages 原樣發布
 README.md
+LICENSE                  授權條款全文（CC BY-NC-ND 4.0）
 assets/
   css/style.css          版面與 RWD
   icons/                 App 圖示
@@ -167,11 +168,17 @@ Babylon.js、CesiumJS 與上面的函式庫功能重疊，所以沒有加入，�
 
 ## 版權標示
 
-[姓名標示─非商業性─禁止改作（CC BY-NC-ND 4.0）](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hant)
+**© David Kao**
+
+整個網站（第三方函式庫除外）採用 [姓名標示─非商業性─禁止改作（CC BY-NC-ND 4.0）](https://creativecommons.org/licenses/by-nc-nd/4.0/deed.zh-hant) 國際授權條款。
 
 本授權條款允許使用者重製、散布、傳輸著作，但不得為商業目的之使用，亦不得修改該著作。使用時必須按照著作人指定的方式表彰其姓名。
 
-引用的照片、測繪圖、地圖資料與程式函式庫，權利仍屬原權利人，不在本授權範圍內。
+使用時請這樣標示姓名：
+
+> 「屏糖找甜頭｜屏東糖業 3D 實境教材」，David Kao，CC BY-NC-ND 4.0，<https://buddhaists.github.io/3D_PTSugar_Map/>
+
+`vendor/` 裡的第三方函式庫不在本授權範圍內，各依[原本的授權](#使用的技術)。授權條款全文在 [`LICENSE`](LICENSE)。
 
 ## 資料來源與隱私
 
