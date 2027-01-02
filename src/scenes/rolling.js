@@ -9,14 +9,30 @@ function deck(L, color = M.black, w = 1.5) { const g = group(box(w, .16, L, colo
 /** 沿車長方向的弧形屋頂 */
 function arch(L, half, rise, y, color) { const r = (half * half + rise * rise) / (2 * rise), a = Math.asin(half / r), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 14, 1, true, -a, a * 2), mat(color, { rough: .55, side: 1 })); m.rotation.x = -HALF; m.position.y = y + rise - r; m.castShadow = m.receiveShadow = true; return m; }
 
-let mural; const muralTex = () => mural ||= canvasTex(512, 128, g => { // 車身彩繪（示意，不是原圖）
-  g.fillStyle = '#6db99a'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#7ec6e6'; g.fillRect(0, 0, 512, 62); const r = rng(6);
-  for (let i = 0; i < 9; i++) { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(r() * 512, 10 + r() * 34, 26, 9, 0, 0, 7); g.fill(); }
-  for (let i = 0; i < 60; i++) { g.strokeStyle = ['#3f8b46', '#5aa84d'][i % 2]; g.lineWidth = 4; const x = i * 8.7; g.beginPath(); g.moveTo(x, 128); g.quadraticCurveTo(x + 4, 90, x + (r() * 18 - 9), 58 + r() * 22); g.stroke(); }
-  for (let i = 0; i < 16; i++) { g.fillStyle = ['#f0b13a', '#e5654f', '#f6e27a'][i % 3]; const x = 16 + i * 32, y = 96 + r() * 18; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(x + Math.cos(k * 1.26) * 6, y + Math.sin(k * 1.26) * 6, 4.5, 0, 7); g.fill(); } }
+let faded; const fadedTex = () => faded ||= canvasTex(512, 128, g => { // 褪色的車身彩繪（示意，不是原圖）
+  g.fillStyle = '#6f8288'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#a3935a'; g.beginPath(); g.moveTo(0, 74); g.bezierCurveTo(150, 46, 300, 92, 512, 60); g.lineTo(512, 128); g.lineTo(0, 128); g.fill(); const r = rng(6);
+  for (let i = 0; i < 26; i++) { g.globalAlpha = .3; g.strokeStyle = ['#b0685a', '#5f8f6c', '#8fb0b8', '#c4b27a'][i % 4]; g.lineWidth = 5 + r() * 9; const x = r() * 512, y = 20 + r() * 60; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14, y + 20, x + r() * 30 - 15, y + 30 + r() * 30); g.stroke(); } g.globalAlpha = 1;
 });
-/** 淺綠色遊園客車：開放式車廂、彩繪側板、弧形車頂 */
-export function greenCoach({ color = '#79bf9d', roof = '#a9d6bd', tex = muralTex, cloth } = {}) {
+/** 淺綠色遊園客車：方形立柱、直條欄杆、不鏽鋼扶手、側門與弧形車頂。依 352 號後方第一節的照片；+z 端有側門，車內長椅的排法是推估 */
+export function greenCoach() {
+  const L = 4.1, g = deck(L), c = mat('#86cfa8', { rough: .5 }), roof = mat('#8fd3ae', { rough: .55, side: 1 }), steel = mat('#c3c8cb', { rough: .25, metal: .8 }), slat = mat('#c9cdc4', { rough: .8 }), mm = new THREE.MeshStandardMaterial({ map: fadedTex(), roughness: .75 });
+  const X = .8, F = .88, T = 2.56, E = L / 2 - .06, G = E - .78, RY = F + .7, bar = (x, z, h = .62) => box(.03, h, .03, c, x, F + .05 + h / 2, z);
+  g.add(box(1.64, .1, L, mat('#4b4740', { rough: .9 }), 0, .83, 0));
+  for (const s of [-1, 1]) {
+    for (const z of [E, G, -E]) g.add(box(.1, T - F, .1, c, s * X, (T + F) / 2, z)); g.add(box(.07, .07, L, c, s * X, T, 0));
+    g.add(box(.045, .05, E - G, c, s * X, RY, (E + G) / 2), box(.045, .05, E - G, c, s * X, F + .05, (E + G) / 2)); for (let i = 1; i < 6; i++) g.add(bar(s * X, G + (E - G) * i / 6));
+    const w = G + E, z = (G - E) / 2, p = new THREE.Mesh(new THREE.PlaneGeometry(w - .1, .68), mm); p.position.set(s * (X + .032), F + .36, z); p.rotation.y = s * HALF; g.add(p, box(.05, .7, w - .1, c, s * X, F + .36, z), rod([s * X, RY + .07, G], [s * X, RY + .07, -E], .02, steel, 8), rod([s * X, RY + .2, G], [s * X, RY + .2, -E], .02, steel, 8));
+    for (const k of [E, G]) g.add(pipe([[s * (X + .04), RY + .2, k], [s * (X + .13), RY + .2, k], [s * (X + .15), RY + .16, k], [s * (X + .15), RY - .24, k], [s * (X + .13), RY - .28, k], [s * (X + .04), RY - .28, k]], .017, steel));
+    /* 車頭車尾兩端：欄杆、兩道扶手與弧形封板 */
+    const e = s * E; g.add(box(1.6, .06, .05, c, 0, RY, e), box(1.6, .06, .05, c, 0, F + .05, e), box(1.6, .07, .07, c, 0, T, e), rod([-X, RY + .07, e], [X, RY + .07, e], .02, steel, 8), rod([-X, RY + .2, e], [X, RY + .2, e], .02, steel, 8)); for (let i = 1; i < 9; i++) g.add(bar(-X + 1.6 * i / 9, e));
+    const sh = new THREE.Shape(), R = (.9 * .9 + .34 * .34) / .68, A = Math.asin(.9 / R); sh.absarc(0, .34 - R, R, HALF - A, HALF + A); const gable = new THREE.Mesh(new THREE.ShapeGeometry(sh, 14), roof); gable.position.set(0, T, s * (L / 2 + .02)); g.add(gable);
+  }
+  g.add(arch(L + .1, .9, .34, T, '#8fd3ae')); for (const z of [G, (G - E) / 2]) g.add(rod([-X, T, z], [X, T, z], .018, c, 6)); g.add(rod([0, T + .26, -E], [0, T + .26, E], .014, slat, 6));
+  for (const z of [.72, -.28, -1.28]) { for (let i = 0; i < 4; i++) g.add(box(1.3, .025, .075, slat, 0, F + .42, z + i * .095), box(1.3, .075, .025, slat, 0, F + .52 + i * .1, z - .07 - i * .012)); for (const s of [-1, 1]) g.add(box(.05, .42, .34, c, s * .55, F + .2, z + .14), box(.05, .46, .04, c, s * .55, F + .64, z - .11)); }
+  return g;
+}
+/** 側面整片彩繪的開放式客車 */
+function paintedCoach({ color, roof, tex, cloth }) {
   const g = deck(4.1), L = 4.1, c = mat(color, { rough: .5 }), mm = new THREE.MeshStandardMaterial({ map: tex(), roughness: .6 });
   g.add(box(1.6, .06, L, M.wood, 0, .86, 0));
   for (const s of [-1, 1]) { g.add(box(.05, .72, L - .1, c, s * .8, 1.22, 0)); const p = new THREE.Mesh(new THREE.PlaneGeometry(L - .2, .62), mm); p.position.set(s * .828, 1.2, 0); p.rotation.y = s * HALF; g.add(p, box(.07, .06, L, c, s * .8, 1.6, 0), box(.07, .08, L, c, s * .8, 2.42, 0)); for (let i = 0; i < 5; i++) g.add(box(.06, .84, .06, c, s * .8, 2, -L / 2 + .06 + i * (L - .12) / 4)); }
@@ -92,7 +108,7 @@ export function frameWagon(crew = false, L = crew ? 3.3 : 4.1) {
 }
 let sea; const seaTex = () => sea ||= canvasTex(512, 128, g => { g.fillStyle = '#7fb4d6'; g.fillRect(0, 0, 512, 128); const r = rng(14); for (let i = 0; i < 14; i++) { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(r() * 512, 14 + r() * 40, 20 + r() * 26, 7, 0, 0, 7); g.fill(); } g.fillStyle = '#4f86b4'; g.beginPath(); g.moveTo(0, 128); for (let x = 0; x <= 512; x += 32) g.lineTo(x, 74 + r() * 26); g.lineTo(512, 128); g.fill(); for (let i = 0; i < 40; i++) { g.fillStyle = ['#e9eef0', '#3f7a86', '#a9cfe0'][i % 3]; g.fillRect(r() * 512, 88 + r() * 36, 8 + r() * 22, 3); } }); // 藍色風景（示意，不是原圖）
 /** 黑色框架的彩繪客車，上半部掛著擋風布 */
-export const muralCoach = () => greenCoach({ color: '#25282a', roof: '#4a4c4a', tex: seaTex, cloth: mat('#cfc8a6', { rough: .8 }) });
+export const muralCoach = () => paintedCoach({ color: '#25282a', roof: '#4a4c4a', tex: seaTex, cloth: mat('#cfc8a6', { rough: .8 }) });
 
 export const KIND = { green: () => greenCoach(), mural: muralCoach, blue: () => coach('#1f3f8c'), sky: () => coach('#7db7d3', { v: false, L: 3.6 }), yellow: () => boxWagon(), long: () => boxWagon('#e8e6da', 5.4), caboose: () => caboose(), peach: () => caboose('#dba679'), flat: () => flatCar(), plain: () => flatCar(2.9, false), btank: () => blackTank(), ltank: () => tankCar('#25282c', 4.6), boxtank: () => boxTank(), greentank: () => tankCar('#1f7a4d', 3.3), low: () => sideWagon(), navy: () => sideWagon({ L: 2.9, h: .62, color: '#2d3a4d' }), high: () => sideWagon({ L: 3.6, h: 1.25, ribs: 7, logo: false }), frame: () => frameWagon(), crew: () => frameWagon(true), cane: () => stakeWagon(), loco: () => hitachiLoco('') };
 /** 同型車輛共用模型：把原型合批後以 InstancedMesh 複製。list=[{x,z,ry}…] */
