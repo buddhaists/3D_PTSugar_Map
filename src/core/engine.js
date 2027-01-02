@@ -41,7 +41,7 @@ export class Engine {
     const e = { sky: ['#4d8fcc', '#dcebf2'], fog: ['#dcebf2', 120, 520], sun: [40, 60, 30], sunI: 2.6, hemi: 1.1, ground: '#7f8a5b', range: 60, max: 180, min: 1, envI: .32, ...env };
     this.sky.material.uniforms.a.value.set(e.sky[0]); this.sky.material.uniforms.b.value.set(e.sky[1]); this.scene.fog = e.fog ? new THREE.Fog(...e.fog) : null; this.scene.environmentIntensity = e.envI;
     this.sun.position.set(...e.sun); this.sun.intensity = e.sunI; this.hemi.intensity = e.hemi; this.hemi.groundColor.set(e.ground); const c = this.sun.shadow.camera; c.left = c.bottom = -e.range; c.right = c.top = e.range; c.near = 1; c.far = 260; c.updateProjectionMatrix(); this.sunOff = V(...e.sun); this.sunRange = e.range; this.sun.target.position.set(...(e.center || [0, 0, 0])); this.sun.position.add(this.sun.target.position); this.sun.shadow.needsUpdate = true;
-    this.ctl.maxDistance = e.max; this.ctl.minDistance = e.min; this.bounds = e.bounds || [-60, 60, -60, 60]; this.root = root; bake(root); this.scene.add(root);
+    this.ctl.maxDistance = e.max; this.ctl.minDistance = e.min; this.lookUp = !!e.lookUp; this.bounds = e.bounds || [-60, 60, -60, 60]; this.root = root; bake(root); this.scene.add(root);
     root.traverse(o => { if (typeof o.tick === 'function') this.ticks.push(o); });
   }
   addTick(o) { this.ticks.push(typeof o === 'function' ? { tick: o } : o); }
@@ -49,7 +49,9 @@ export class Engine {
   onDrag(o, h, tip) { o.userData.dyn = true; o.userData.drag = h; o.userData.tip = tip; this.pick.push(o); return o; }
   label(text, pos, { click, cls = '', far = 1e9, obj } = {}) { const el = document.createElement(click ? 'button' : 'div'); el.className = 'lbl ' + cls; el.innerHTML = text; if (click) el.onclick = e => { e.stopPropagation(); click(); }; this.labelLayer.append(el); const l = { el, p: Array.isArray(pos) ? V(...pos) : pos, far, obj, cls, on: true }; this.labels.push(l); return l; }
 
-  fly(pos, tgt, dur = 2, lens = 0) { this.rideFn = null; this.setWide(0); this.setLens(lens, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : dur); this.setWalk(false); const p = this.fit(pos, tgt); gsap.killTweensOf([this.cam.position, this.ctl.target]); const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!dur || reduce) { this.cam.position.copy(p); this.ctl.target.set(...tgt); this.ctl.update(); return; } gsap.to(this.cam.position, { x: p.x, y: p.y, z: p.z, duration: dur, ease: 'power2.inOut' }); gsap.to(this.ctl.target, { x: tgt[0], y: tgt[1], z: tgt[2], duration: dur, ease: 'power2.inOut' }); }
+  fly(pos, tgt, dur = 2, lens = 0) { this.rideFn = null; this.setWide(0); this.setLens(lens, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : dur); this.setWalk(false); const p = this.fit(pos, tgt); gsap.killTweensOf([this.cam.position, this.ctl.target]); const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!dur || reduce) { this.cam.position.copy(p); this.ctl.target.set(...tgt); this.tilt(); this.ctl.update(); return; } gsap.to(this.cam.position, { x: p.x, y: p.y, z: p.z, duration: dur, ease: 'power2.inOut' }); gsap.to(this.ctl.target, { x: tgt[0], y: tgt[1], z: tgt[2], duration: dur, ease: 'power2.inOut' }); }
+  /** 場景設定 lookUp 時可以仰望高處，但鏡頭不會低於地面 1.2 公尺 */
+  tilt() { const c = this.ctl, d = this.lookUp ? this.cam.position.distanceTo(c.target) : 0; c.maxPolarAngle = Math.max(Math.PI * .495, d ? Math.acos(clamp((1.2 - c.target.y) / d, -.9, 1)) : 0); }
   focus(o, k = 2.6) { const b = new THREE.Box3().setFromObject(o), c = b.getCenter(V()), r = b.getSize(V()).length() / 2 || 1, d = this.cam.position.clone().sub(c).normalize(); d.y = clamp(d.y, .18, .7); d.normalize().multiplyScalar(r * k); this.fly(c.clone().add(d).toArray(), c.toArray(), 1.3); }
 
   /* ---- 步行模式：WASD／方向鍵／虛擬搖桿，拖曳轉頭 ---- */
@@ -70,7 +72,7 @@ export class Engine {
   frame() {
     this.timer.update(); const dt = Math.min(.05, this.timer.getDelta()); if (!this.running) return; this.time += dt; const t = this.time;
     if (this.walk) { const k = this.keys, f = (k.f || 0) - (k.b || 0) - this.joy[1], s = (k.r || 0) - (k.l || 0) + this.joy[0], sp = 4.2 * dt, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), [a, b, c, e] = this.bounds; this.cam.position.x = clamp(this.cam.position.x + (-sy * f + cy * s) * sp, a, b); this.cam.position.z = clamp(this.cam.position.z + (-cy * f - sy * s) * sp, c, e); this.cam.position.y = 1.65 + (f || s ? Math.sin(t * 9) * .022 : 0); this.cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); }
-    else if (!this.rideFn) this.ctl.update();
+    else if (!this.rideFn) { this.tilt(); this.ctl.update(); }
     for (const o of this.ticks) o.tick(dt, t); this.update?.(dt, t); if (this.rideFn) this.rideFn(this.cam, this.yaw, this.pitch);
     // 陰影範圍跟著視線焦點移動
     if (this.root && this.sunRange < 200) { const g = this.walk || this.rideFn ? this.cam.position : this.ctl.target, q = 4; const x = Math.round(g.x / q) * q, z = Math.round(g.z / q) * q; if (x !== this.sun.target.position.x || z !== this.sun.target.position.z) { this.sun.target.position.set(x, 0, z); this.sun.position.set(x, 0, z).add(this.sunOff); } }
