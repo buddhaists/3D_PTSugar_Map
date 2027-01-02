@@ -1,13 +1,12 @@
 // 糖廠全景：文物館、五分車展示區、歷史公園、阿緱辦公廳舍依空照圖合成一座完整的園區
 // 招牌內容：建築從空照圖長出來、開場飛行、日夜變化、日月格局、七十公尺大煙囪的光影復原、明信片
 import { THREE, group, mat, instanced, smoke, fuse, bake, wagon, lerp, clamp } from '../core/kit.js';
-import { OFFICE, STACK, AERIAL } from '../data/campus.js';
-import { buildCampus, orthoLayer } from './campus-site.js';
-import { museum1, museum2, hallway, forecourt } from './museum-shell.js';
-import { buildYard, slim, LOCO } from './yard.js';
-import { stoneMill, bombFish, peaceStele, toriiBust, parkSigns } from './park-items.js';
+import { OFFICE, STACK, AERIAL, BOUNDS, SIGNS, overview } from '../data/campus.js';
+import { orthoLayer } from './campus-site.js';
+import { buildEstate, seeWhole, ESTATE_ENV } from './estate.js';
+import { slim, LOCO } from './yard.js';
 import { buildSky, lights, pools, fireflies, egrets, TOD } from './campus-sky.js';
-import { buildCity, mountains } from './campus-city.js';
+import { mountains } from './campus-city.js';
 import { postcard, viewLink, copy } from '../core/share.js';
 import { el } from '../core/ui.js';
 let S = {};
@@ -40,10 +39,11 @@ const PATH = track3(FILM, 1), AIM = track3(FILM, 2), HOUR = track3(FILM, 3);
 
 const def = {
   id: 'campus', code: 'PT-0', home: HOME, walk: [17, 1.65, 58],
-  env: { fog: ['#cfe3ea', 900, 13000], range: 230, max: 420, min: 1.5, bounds: [-262, 184, -14, 98], center: [-30, 0, 34] },
+  env: { ...ESTATE_ENV, range: 230, min: 1.5, bounds: BOUNDS, center: [-30, 0, 34] },
   stops: [
     { id: 'air', name: '空照圖長成 3D', title: '屏東糖廠全景', era: '空拍視角：高 56 公尺，朝東看', cam: HOME, text: ['這裡是屏東糖廠留存下來的老園區。文物館、五分車、歷史公園和辦公廳舍，原來都是鄰居。', '我們停在五十六公尺高的天空，朝著東邊看。最靠近的是文物館和歷史公園；過了小路，一排排灰色長屋頂就是阿緱糖廠辦公廳舍。再過去是紅土球場，最遠的那道山脈是大武山。', '每一棟房子、每一條鐵軌，都放在空照圖量到的真正位置。按下按鈕，看建築從空照圖裡長出來。'],
       panel(c, app) { c.btn('▶ 讓建築從空照圖長出來', () => S.grow(), 1); S.gseg = c.seg('地面', [[false, '3D 模型'], [true, '疊上空照圖']], S.orthoOn, v => S.ortho(v)); c.slider('時刻', 0, 3, .05, Math.min(3, S.sky.tod % 4), v => TOD[Math.round(v)], v => S.hour(S.base = v, 0)); c.row(['▶ 飛越糖廠', () => S.film(), 1], ['拍明信片', () => postcard(app)]); }, enter(app, auto) { const t = auto && setTimeout(() => S.grow(), 14500); return () => { clearTimeout(t); S.ortho(false); }; }, src: '內政部國土測繪中心正射影像（2024）；空拍視角與稜線對照 Google 地圖' },
+    { id: 'whole', name: '四個區域全貌', title: '園區全貌', era: '東西長約 440 公尺', get cam() { return overview([0, 0], 1.6); }, text: ['把鏡頭拉高，四個區域就連成一片。它們並排在同一條大馬路的南邊，原來是同一座糖廠的土地。', '最西邊有大煙囪的基座，接著是停滿車頭和車廂的五分車展示區。中間是文物館，門前的小草地是歷史公園。隔著一條小路，東邊就是阿緱糖廠辦公廳舍。', '點一下畫面上的名牌，可以飛到那個地方。'], src: '內政部國土測繪中心「正射影像圖」（2024 年）' },
     { id: 'museum', name: '屏東糖廠文物館', title: '屏東糖廠文物館', era: '2010 年 6 月 18 日成立', cam: [[-52, 17, 52], [-27, 2, 22]], text: ['文物館有兩棟。左邊鵝黃色牆的是二館，右邊是一館，中間用連通廊接起來。', '一館大約二十八坪，二館三十九坪，裡面收藏糖廠的老機器、書法和照片。'], panel(c, app) { c.row(['走進文物館', () => dive(app, 'museum', [-41, 5, 32], [-33, 2, 22]), 1]); }, photos: [['museum1', '文物館一館'], ['museum2', '文物館二館']], place: { at: '園區中央，小路的西側', s: 'pm' } },
     { id: 'yard', name: '五分車展示區', title: '五分車展示區', cam: [[-150, 24, 62], [-122, 0, 14]], text: ['五條短鐵軌斜斜排開，停著四十二輛車頭和車廂。最搶眼的，是比利時製的蒸汽機車三五二號。', '正在繞圈的這列火車是教學設置，讓你看看五分車跑起來的樣子。想自己當司機，就按下操作台的按鈕。'], panel(c, app) { c.row(['我要試駕五分車', () => dive(app, 'park', [-136, 9, 40], [-122, 1, 20], 'train'), 1], ['逛五分車展示區', () => dive(app, 'park', [-136, 9, 40], [-122, 1, 20])]); c.row(['鳴汽笛', () => app.audio.play('whistle')], [S.trainOn ? '讓火車停下' : '讓火車開動', b => { S.trainOn = !S.trainOn; b.textContent = S.trainOn ? '讓火車停下' : '讓火車開動'; }]); }, place: { at: '文物館西側的草地', s: 'pm' } },
     { id: 'park', name: '屏東糖廠歷史公園', title: '屏東糖廠歷史公園', cam: [[6, 12, 66], [-4, 1, 44]], text: ['文物館南邊的小草地，是糖廠歷史公園。', '這裡有兩顆石轆、一顆變成魚的炸彈殼，還有設計二峰圳的鳥居信平銅像。入夜以後，草地上會亮起點點螢光，那是我們加上去的想像。'], panel(c, app) { c.row(['走進歷史公園', () => dive(app, 'park', [2.5, 3, 48], [6, 1, 45], 'mill'), 1], ['看炸彈魚', () => dive(app, 'park', [2, 3, 43], [3.6, 1, 46.7], 'fish')]); }, place: { at: '文物館南側', s: 'pm' } },
@@ -57,11 +57,8 @@ const def = {
     const sky = S.sky = buildSky(engine); root.add(sky.dome); const mt = mountains(sky); root.add(mt);
     /* 依高度與位置分組：平面留在地上，其他的分區長高 */
     for (const n of ['flat', 'core', 'yard', 'office', 'ctx', 'veg']) { G[n] = group(); G[n].userData.dyn = true; root.add(G[n]); }
-    const B = new THREE.Box3(), put = (o, force) => { B.setFromObject(o); const x = (B.min.x + B.max.x) / 2, z = (B.min.z + B.max.z) / 2, n = force || (B.max.y < .36 ? 'flat' : x > 19 || z > 84 ? x < 184 && z < 84 ? 'office' : 'ctx' : x < -56 ? 'yard' : 'core'); G[n].add(o); }, add = (...o) => o.forEach(x => put(x)), veg = (...o) => o.forEach(x => put(x, 'veg'));
-    const site = []; const { veg: v1, near } = buildCampus((...o) => site.push(...o), { mobile }); site.forEach(o => put(o, o === v1 || o === near ? 'veg' : 0));
-    for (const f of [museum1, museum2, hallway]) put(f().g, 'core'); add(forecourt()); const { curve, LEN } = buildYard((...o) => o.forEach(x => put(x, 0)), { mobile });
-    const T = toriiBust({ compass: false }); add(stoneMill(), bombFish(app).g, peaceStele(), T.g, parkSigns()); engine.pick = [];
-    const { trees, city } = buildCity((...o) => o.forEach(x => put(x, 'ctx')), (...o) => o.forEach(x => put(x, 'flat')), mobile); veg(trees);
+    const B = new THREE.Box3(), put = (o, force) => { B.setFromObject(o); const x = (B.min.x + B.max.x) / 2, z = (B.min.z + B.max.z) / 2, n = force || (B.max.y < .36 ? 'flat' : x > 19 || z > 84 ? x < 184 && z < 84 ? 'office' : 'ctx' : x < -56 ? 'yard' : 'core'); G[n].add(o); };
+    const { curve, LEN, city } = buildEstate(app, put); engine.pick = [];
     /* 夜裡會亮的窗戶 */
     const lit = (hex, I) => { const m = new THREE.MeshStandardMaterial({ color: hex, roughness: .3, metalness: .1, emissive: '#ffb04a', emissiveIntensity: 0 }); sky.windows.push([m, I]); return m; }, on = lit('#5f7f86', 1.5), dim = lit('#5f7f86', .22), mus = lit('#a9c4c0', 1.5), key = new Set(['5f7f86']), key2 = new Set(['a9c4c0', 'b3cbcd', 'bfe0e6']); let w = 0;
     root.traverse(o => { o.userData.dyn = o.userData.dyn && (Object.values(G).includes(o) || o === sky.dome || o === mt || o.isInstancedMesh && o.userData.dyn); const m = o.material; if (o.isMesh && m?.isMeshStandardMaterial) { const h = m.color.getHexString(); if (key.has(h)) o.material = w++ % 5 ? on : dim; else if (key2.has(h)) o.material = mus; } });
@@ -92,7 +89,7 @@ const def = {
     const click = () => { audio.play('whistle'); app.visit(def.stops.findIndex(s => s.id === 'yard')); }; engine.onClick(L, click, '蒸汽五分車');
 
     /* ---------- 區域名牌與點擊 ---------- */
-    const go = id => () => app.visit(def.stops.findIndex(s => s.id === id)); [['museum', '文物館', [-27, 13, 22]], ['yard', '五分車展示區', [-118, 13, 14]], ['park', '歷史公園', [-3, 8, 45]], ['office', '阿緱辦公廳舍', [96, 15, 24]]].forEach(([id, n, p]) => engine.label(n, p, { click: go(id), cls: 'door zone' })); [['stack', '大煙囪', [STACK[0], 18, STACK[1]]]].forEach(([id, n, p]) => { const l = engine.label(n, p, { click: go(id), cls: 'door zone' }); l.p = lab.p.clone(); lab.p.y = 0; const put0 = S.hol.put; S.hol.put = h => { put0(h); l.p.set(STACK[0], h + 8, STACK[1]); }; S.hol.put(9); });
+    const go = id => () => app.visit(def.stops.findIndex(s => s.id === id)); for (const [id, n, p] of SIGNS) { const l = engine.label(n, p, { click: go(id), cls: 'door zone' }); if (id === 'stack') { l.p = lab.p.clone(); lab.p.y = 0; const put0 = S.hol.put; S.hol.put = h => { put0(h); l.p.set(STACK[0], h + 8, STACK[1]); }; S.hol.put(9); } }
     for (const [t, p] of [['屏東市公所', [-161, 34, -89]], ['球場', [240, 9, 30]], ['往屏東市區', [16, 9, -130]], ['舊紙漿廠庫房', [366, 20, 130]], ['大武山', [760, 118, -92]]]) engine.label(t, p, { cls: 'tag', far: 1400 });
 
     /* ---------- 從空照圖長出來 ---------- */
@@ -144,10 +141,10 @@ const def = {
       ready() { const v = app.view, I = document.querySelector('#intro'); app.view = null; if (v) { sky.set(v.tod); engine.cam.position.set(...v.pos); engine.ctl.target.set(...v.tgt); engine.setLens(v.lens); engine.ctl.update(); } else if (!I.hidden && !I.classList.contains('bye')) { sky.set(1.82); S.idle(); } else sky.set(1); S.base = sky.tod; paint(); },
       tools() {
         S.tb = TOD.map((t, i) => el('button', { type: 'button', textContent: t, onclick: () => { audio.play('click'); S.hour(S.base = i); } })); paint(); const b = (t, fn, cls = '') => el('button', { type: 'button', className: cls, textContent: t, onclick: () => { audio.play('click'); fn(); } });
-        return [el('div', { className: 'grp', role: 'group', ariaLabel: '時刻' }, S.tb), el('div', { className: 'grp' }, b('▶ 飛越糖廠', () => S.film(), 'main'), b('拍明信片', () => postcard(app)), b('分享連結', async () => { const url = viewLink(app); if (navigator.share && mobile) try { return await navigator.share({ title: '屏糖找甜頭｜屏東糖廠 3D 實境', url }); } catch (e) { if (e.name === 'AbortError') return; } copy(url); }))];
+        return [el('div', { className: 'grp', role: 'group', ariaLabel: '時刻' }, S.tb), el('div', { className: 'grp' }, b('看園區全貌', () => seeWhole(app)), b('▶ 飛越糖廠', () => S.film(), 'main'), b('拍明信片', () => postcard(app)), b('分享連結', async () => { const url = viewLink(app); if (navigator.share && mobile) try { return await navigator.share({ title: '屏糖找甜頭｜屏東糖廠 3D 實境', url }); } catch (e) { if (e.name === 'AbortError') return; } copy(url); }))];
       },
       update(dt, t) {
-        if (S.flying) filmTick(dt); const cam = engine.cam, nr = clamp(cam.position.y * .05, .08, 4); if (Math.abs(nr - cam.near) > cam.near * .2) { cam.near = nr; cam.updateProjectionMatrix(); } /* 高空時拉遠近平面，地面才不會閃爍 */ const day = 1 - sky.night; birds.visible = day > .35; mt.follow(cam.position); mt.setNight(sky.night); U.t.value = t; U.n.value = sky.night; halo.material.opacity = S.hol.h > 69.5 ? (Math.sin(t * 3) > 0 ? .9 : .15) * clamp(sky.night * 1.4) : 0;
+        if (S.flying) filmTick(dt); const cam = engine.cam, nr = clamp(cam.position.y * .05, .08, 4); if (Math.abs(nr - cam.near) > cam.near * .2) { cam.near = nr; cam.updateProjectionMatrix(); } /* 高空時拉遠近平面，地面才不會閃爍 */ const day = 1 - sky.night; birds.visible = day > .35; sky.tick(dt, t); mt.follow(cam.position); mt.setNight(sky.night); U.t.value = t; U.n.value = sky.night; halo.material.opacity = S.hol.h > 69.5 ? (Math.sin(t * 3) > 0 ? .9 : .15) * clamp(sky.night * 1.4) : 0;
         if (S.trainOn && L.visible) { const d = 4.6 * dt; u += d; run(L, u, 0); L.roll(d); let s = u - (L.L / 2 + 2.45); W.forEach((w, i) => { run(w, s, i + 1); w.roll(d); s -= 4.55; }); shade.instanceMatrix.needsUpdate = true; L.stack.getWorldPosition(steam.position); f.set(Math.sin(L.rotation.y), 0, Math.cos(L.rotation.y)); head.position.copy(L.position).addScaledVector(f, L.L / 2 + .3).setY(2); beam.position.copy(L.position).addScaledVector(f, L.L / 2 + 5); } steam.on = S.trainOn; head.visible = beam.visible = L.visible;
         // 陰影只在日照改變時重算，平常不占用效能
         if (sky.dirty && ++sh > (S.flying || S.busy ? 7 : 2)) { sh = 0; sky.dirty = 0; engine.r.shadowMap.needsUpdate = true; }
