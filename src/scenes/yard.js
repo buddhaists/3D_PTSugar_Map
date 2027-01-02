@@ -21,8 +21,8 @@ export const SEATS = CARS.map(([zone, k, x, z, say, o = {}]) => { const p = seat
 export const extras = list => group(numberPlates(list), list.filter(c => c.open).map(openHood));
 export const SLOT = Object.fromEntries(SEATS.filter(c => LOCO[c.k]).map(c => [c.k, c]));
 export const KNAME = { yellow: '黃色棚車', caboose: '黃色守車', peach: '粉橘守車', greentank: '綠色罐車', btank: '黑色罐車', ltank: '黑色長罐車', boxtank: '黑色水箱車', low: '黑色矮邊車', navy: '深藍矮邊車', high: '黑色高邊車', frame: '橘框工作車', crew: '橘框工作車（有屋頂）', cane: '開放車廂', loco: '內燃機車', flat: '平車', plain: '平車', blue: '深藍客車', mural: '彩繪客車', green: '淺綠客車', sky: '淺藍車廂', long: '長車廂' };
-/** 第 4 區南段的水泥軌道座，兩側漆紅邊；長度依照片估計 */
-const plinth = add => { const c = CUR[4], pts = []; for (let i = 0; i <= 14; i++) { const p = c.getPointAt(.3 + i * .05); pts.push([p.x, p.z]); } add(ribbon(pts, 2.3, mat('#77736c', { pattern: 'plaster', rough: .9 }), .165)); for (const s of [-1, 1]) add(ribbon(pts, .12, mat('#a8443f', { rough: .8 }), .175, { off: s * 1.15 })); const e = c.getPointAt(1), t = c.getTangentAt(1); add(at(box(2.42, .17, .06, mat('#8d8980', { rough: .9 })), e.x, .085, e.z, Math.atan2(t.x, t.z))); };
+/** 第 4 區的水泥軌道座，從 352 號前方到南端，兩側漆紅邊；長度依照片估計 */
+const plinth = add => { const c = CUR[4], pts = []; for (let i = 0; i <= 20; i++) { const p = c.getPointAt(.02 + i * .049); pts.push([p.x, p.z]); } add(ribbon(pts, 2.3, mat('#77736c', { pattern: 'plaster', rough: .9 }), .165)); for (const s of [-1, 1]) add(ribbon(pts, .12, mat('#a8443f', { rough: .8 }), .175, { off: s * 1.15 })); const e = c.getPointAt(1), t = c.getTangentAt(1); add(at(box(2.42, .17, .06, mat('#8d8980', { rough: .9 })), e.x, .085, e.z, Math.atan2(t.x, t.z))); };
 /** 建立展示區。onCar、onLoco、onTool 用來加上點擊行為。回傳試駕環線的曲線 */
 export function buildYard(add, { mobile = false, onCar, onLoco, onTool } = {}) {
     /* ---------- 展示軌道與車輛 ---------- */
