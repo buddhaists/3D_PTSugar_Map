@@ -8,8 +8,19 @@ export const HEAD = 18.47634 * Math.PI / 180;
 export const OFFICE = [102, 30.2];
 /** Google 地圖空拍視角（22.66147, 120.49109；高 56 公尺、方位 100.34°、俯仰 78.57°、垂直視角 35°）換算成園區座標：[鏡頭, 目標, 水平視角] */
 export const AERIAL = [[-153.4, 56, 44.5], [96, 4.9, 8.8], 69.25];
+/** 全貌視角：一次看到大煙囪、五分車展示區、文物館、歷史公園與辦公廳舍。橫式螢幕從南邊看，螢幕越窄拉得越遠；直式螢幕從西邊順著園區的長邊看。
+ *  origin 是場景原點在園區座標的位置；back 是再往後拉的倍數，導覽卡會遮住右側時使用 */
+export const overview = ([ox, oz] = [0, 0], back = 1) => {
+  const a = innerWidth / innerHeight, t = [-38, 0, 50], k = Math.min(1.68, Math.max(1, 1.95 / a) * back);
+  return (a < 1.25 ? [[-300, 150, 60], [-20, 0, 22]] : [[-45, 190, 290].map((v, i) => t[i] + (v - t[i]) * k), t]).map(([x, y, z]) => [x - ox, y, z - oz]);
+};
+/** 步行範圍：整座園區 */
+export const BOUNDS = [-262, 184, -14, 98];
 /** 大煙囪基座：空照上直徑約 6 公尺的圓環，四周是紅磚地與樹籬，和現場照片相符 */
 export const STACK = [-242.5, 85];
+
+/** 區域名牌：代號、名稱、位置、所在場景、導覽點 */
+export const SIGNS = [['museum', '文物館', [-27, 13, 22], 'museum'], ['yard', '五分車展示區', [-118, 13, 14], 'park'], ['park', '歷史公園', [-3, 8, 45], 'park', 'mill'], ['office', '阿緱辦公廳舍', [96, 15, 24], 'office'], ['stack', '大煙囪', [STACK[0], 18, STACK[1]], 'office', 'stack']];
 
 /** 位置可信度，導覽卡的「位置」欄使用 */
 export const SURE_PT = {

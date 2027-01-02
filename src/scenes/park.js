@@ -1,16 +1,16 @@
 // 五分車展示區與歷史公園：七個展示區依空照位置配置，石轆、炸彈魚、銅像、三種軌距都在實際位置
 // 試駕環線、連結器、二峰圳剖面、牛拉石轆是教學設置，現場沒有
 import { THREE, box, cyl, sph, torus, group, at, place, mat, M, person, smoke, flow, track, wagon, instanced, bake, rng } from '../core/kit.js';
-import { M1, M2, HALL, TOOLS, ZONES, PARK, GAUGE, DEMO } from '../data/campus.js';
-import { buildCampus, orthoLayer, ribbon, board } from './campus-site.js';
-import { museum1, museum2, hallway, forecourt } from './museum-shell.js';
+import { M1, M2, HALL, TOOLS, ZONES, PARK, GAUGE, DEMO, BOUNDS } from '../data/campus.js';
+import { orthoLayer, ribbon, board } from './campus-site.js';
+import { estateLand, estateView, ESTATE_ENV } from './estate.js';
 import { TOOL_NAME } from './rolling.js';
-import { buildYard, slim, LOCO, CUR, SEATS, SLOT, KNAME } from './yard.js';
+import { slim, LOCO, CUR, SEATS, SLOT, KNAME } from './yard.js';
 import { HITACHI_PARTS } from './loco-hitachi.js';
 import { XIZHOU_PARTS, XIZHOU_VIEW } from './loco-xizhou.js';
 import { DIEMA_PARTS, DIEMA_VIEW } from './loco-diema.js';
 import { STEAM_PARTS, STEAM_VIEW } from './loco-steam.js';
-import { stoneMill, oxMill, bombFish, peaceStele, toriiBust, parkSigns } from './park-items.js';
+import { oxMill } from './park-items.js';
 let S = {};
 /** 從車頭左前方（步道那一側）看過去的鏡頭 */
 const shot = (c, f = 5, s = 4.6, y = 2.5) => { const X = Math.sin(c.ry), Z = Math.cos(c.ry); return [[c.x + X * f + Z * s, y, c.z + Z * f - X * s], [c.x + X * .5, 1.45, c.z + Z * .5]]; };
@@ -34,7 +34,7 @@ const tools = no => (c, app) => { const cnt = {}; TOOLS.filter(t => t[0] === no)
 
 const def = {
   id: 'park', code: 'PT-D', home: HOME, walk: [-90, 1.65, -4.9],
-  env: { sky: ['#3f8bd0', '#dcebee'], fog: ['#dcebee', 240, 720], sun: [62, 92, 40], sunI: 2.7, hemi: 1.2, range: 62, max: 250, min: 1.4, bounds: [-245, 18, -12.5, 100] },
+  env: { ...ESTATE_ENV, range: 62, min: 1.4, bounds: BOUNDS },
   stops: [
     { id: 'plan', name: '平面配置與空照對照', title: '五分車展示區平面配置', era: '依 2024 年空照量測', pin: [-60, 6, 47], cam: HOME, text: ['這個場景依照空照圖的真正位置重建，模型裡的一公尺，就是現場的一公尺。', '最右邊是文物館一館和二館，中間有連通廊相連。右下角的草地是歷史公園，擺著石轆、炸彈魚和鳥居信平銅像。', '往左邊走，五條短鐵軌像樓梯一樣斜斜排開，這是第一區到第五區，停著車頭和車廂。更左邊的第六區和下方的第七區，放著農機具和重機具。', '按下模型疊空照，看看車輛和屋頂有沒有對準真正的影像。'],
       panel(c, app) { c.seg('地面', [[false, '3D 模型'], ['over', '模型疊空照'], ['line', '空照＋外框']], S.orthoOn || false, v => S.ortho(v)); c.title('飛到這一區'); const n = c.note('點一個區，飛過去看看。'); c.add(app.el('div', { className: 'seg' }, ZONES.map(z => app.el('button', { type: 'button', textContent: z[1].replace('：', ' '), onclick: () => { app.audio.play('click'); app.engine.fly(...zoneCam(z), 1.8); n.set(`<b>${z[1]}</b>　${z[3]}`); } })))); c.row(['回到俯瞰全場', () => app.engine.fly(...HOME, 1.8), 1]); }, enter() { return () => S.ortho(false); }, src: '內政部國土測繪中心「正射影像圖」（2024 年）；使用者圈選的 1–7 區', place: { at: '文物館、歷史公園與西側的五分車展示區', s: 'pm' } },
@@ -62,14 +62,11 @@ const def = {
   ],
   build(app) {
     const { engine, audio } = app, root = group(), world = group(), over = group(), add = (...o) => world.add(...o); root.add(world, over); world.userData.dyn = over.userData.dyn = true; S = { key: 'hitachi', n: 12, th: .55, sp: 0, u: 0, wet: 1, orthoOn: false, show: {} };
-    const { veg, near } = buildCampus(add, { mobile: engine.mobile }); for (const f of [museum1, museum2, hallway]) add(f().g); add(forecourt());
-
-    const { curve, LEN, bed } = buildYard(add, { mobile: engine.mobile,
+    const { curve, LEN, bed, veg, near, trees, fish, bust, land } = estateLand(app, { compass: true,
       onCar: (g, L, n) => engine.onClick(g, h => { audio.play('click'); app.say(L[h.inst].say); }, n), onLoco: (o, k) => { S.show[k] = o; engine.onClick(o, () => { if (S.riding && S.riding !== 2) return; app.visit(stopIx(k)); S.horn(k); }, LOCO[k].n); },
       onTool: g => engine.onClick(g, h => { const t = TOOLS[h.inst]; audio.play('click'); app.say(`從空中看，這件機具的外形像${TOOL_NAME[t[1]]}。正確的名稱，要到現場看說明牌才能確定。`); }, '農機具與重機具') });
 
-    /* ---------- 歷史公園 ---------- */
-    const fish = bombFish(app), T = toriiBust(); add(stoneMill(), fish.g, peaceStele(), T.g, parkSigns()); S.setPaint = fish.setPaint; S.face = T.face;
+    const view = estateView(app, root, { own: ['yard', 'park'] }); add(land); S.setPaint = fish.setPaint; S.face = bust.face;
 
     /* ---------- 試駕環線（教學設置） ---------- */
     const L = {}; for (const k in LOCO) { L[k] = slim(LOCO[k].f()); L[k].visible = k === S.key; add(L[k]); engine.onClick(L[k], () => { if (S.riding && S.riding !== 2) return; S.horn(k); app.visit(stopIx('train')); }, '試駕：' + LOCO[k].n); } const W = Array.from({ length: 12 }, () => { const w = slim(wagon('cane')); add(w); return w; });
@@ -109,14 +106,14 @@ const def = {
     /* ---------- 空照對照：車輛與建物外框 ---------- */
     const lm = new THREE.MeshBasicMaterial({ color: '#ff3b30', toneMapped: false }), om = new THREE.MeshBasicMaterial({ color: '#ff9a1f', toneMapped: false }), line = group(), rect = (x, z, w, d, ry = 0, m = lm, t = .22) => line.add(at(group(box(w, .05, t, m, 0, .6, -d / 2), box(w, .05, t, m, 0, .6, d / 2), box(t, .05, d, m, -w / 2, .6, 0), box(t, .05, d, m, w / 2, .6, 0)), x, 0, z, ry));
     rect(M1.x, M1.z, M1.w + 1.1, M1.d + 1.1); rect(M2.x, M2.z, M2.w + 1.1, M2.d + 1.1); rect((HALL.x0 + HALL.x1) / 2, (HALL.z0 + HALL.z1) / 2, HALL.x1 - HALL.x0, HALL.z1 - HALL.z0); for (const c of SEATS) rect(c.x, c.z, 1.9, LOCO[c.k] || c.k === 'loco' ? 5.3 : c.k === 'long' ? 5.5 : 3.8, c.ry, lm, .14); for (const k in CUR) line.add(ribbon(CUR[k], .16, om, .55)); for (const t of TOOLS) rect(t[2], t[3], 2 * (t[6] || 1), (t[1] === 'boom' ? 11 : 4) * (t[6] || 1), t[4] * Math.PI / 180, om, .12); for (const k of ['mill', 'fish', 'bust']) rect(...PARK[k], 2.4, 2.4, 0, om, .16); line.visible = false; over.add(line); let photo;
-    S.ortho = v => { S.orthoOn = v; if (v && !photo) { photo = orthoLayer(app); over.add(photo); } if (photo) photo.visible = !!v; line.visible = v === 'line'; world.visible = v !== 'line'; veg.visible = near.visible = !v; };
+    S.ortho = v => { S.orthoOn = v; if (v && !photo) { photo = orthoLayer(app); over.add(photo); } if (photo) photo.visible = !!v; line.visible = v === 'line'; world.visible = v !== 'line'; veg.visible = near.visible = trees.visible = !v; };
 
     /* ---------- 人物 ---------- */
     const P = (o, x, z, ry, n, say) => { const p = at(person(o), x, 0, z, ry); add(p); engine.onClick(p, () => { p.waveNow(); app.say(say); }, '跟' + n + '說話'); engine.label(n, [0, 1.95, 0], { obj: p, cls: 'tag', far: 20 }); }, c0 = SLOT.xizhou;
     P({ shirt: '#8a7f6a', pants: '#3a3a3a', hat: 'cap', h: 1.7 }, c0.x + Math.sin(c0.ry) * .4 + Math.cos(c0.ry) * 2.3, c0.z + Math.cos(c0.ry) * .4 - Math.sin(c0.ry) * 2.3, c0.ry + .6, '五分車司機', '開五分車最怕下雨天，鐵軌濕滑，上坡會打滑。所以上坡只敢拉三十節，平地就能拉到五十節。');
     P({ shirt: '#2f78c4', pants: '#1c2333', h: 1.42 }, -11.3, 18.4, 3.6, '小記者', '我們拿捲尺量了好幾次，量內側才最接近七百六十二毫米喔！'); P({ shirt: '#e58fb0', pants: '#2b2d3a', h: 1.4, skirt: 1 }, 1.4, 45.6, .9, '小記者', '炸彈魚背上有兩個環，那是把炸彈掛在飛機上用的。'); P({ shirt: '#f0ede2', pants: '#575046', glasses: 1, h: 1.7 }, -14.4, 41.6, -.4, '文物館導覽員', '你看銅像的臉朝哪一邊？地上的方位盤可以幫你找到答案。');
 
-    let last = 0; S.setCars(12); bake(world); bake(line); return { root, update(dt, t) {
+    let last = 0; S.setCars(12); bake(world); bake(line); return { root, ...view, update(dt, t) {
       const tgt = LOCO[S.key].kmh * S.th / 3.6; S.sp += (tgt - S.sp) * Math.min(1, dt * .7); const d = S.sp * dt; S.u += d; const o = L[S.key]; put(o, S.u); o.roll(d); o.drive?.(dt, S.sp * 3.6, S.th); let s = S.u - (o.L / 2 + 2.45); W.forEach(w => { if (!w.visible) return; put(w, s); w.roll(d); s -= 4.55; }); S.g?.[2].set(Math.round(S.sp * 3.6 * 2) / 2);
       o.stack.getWorldPosition(sm.position); sm.on = S.sp > .3; if (S.sp > .5 && S.u - last > (S.key === 'steam' ? 1.6 : 6)) { last = S.u; if (app.cur >= 0 && app.stops[app.cur].id === 'train') audio.play('chug', S.key === 'steam' ? .5 : .16); } ox.tick(dt, t);
     }, release() { S.release(); } };

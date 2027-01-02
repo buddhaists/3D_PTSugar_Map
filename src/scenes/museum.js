@@ -1,12 +1,9 @@
 // 屏東糖廠文物館：一館（東側，約 28 坪）與二館（西側，39 坪），中間以連通廊相接
 // 建物位置依空照，館內隔間依 2019 年的館內導覽圖；導覽圖的上方是南邊，跟空照圖上下左右相反
-import { THREE, box, cyl, cone, sph, cap, torus, plane, group, at, place, mat, M, sign, photo, person, rod, smoke, screen, canvasTex, rng, track, KAI, FONT, IMG } from '../core/kit.js';
-import { M1, M2, TRACKS } from '../data/campus.js';
-import { buildCampus, ribbon, curveOf } from './campus-site.js';
-import { museum1, museum2, hallway, forecourt } from './museum-shell.js';
-import { KIND, stamp } from './rolling.js';
-import { SEATS, extras } from './yard.js';
-import { stoneMill, bombFish, peaceStele, toriiBust, parkSigns } from './park-items.js';
+import { THREE, box, cyl, cone, sph, cap, torus, plane, group, at, place, mat, M, sign, photo, person, rod, smoke, screen, canvasTex, rng, KAI, FONT, IMG } from '../core/kit.js';
+import { M1, M2, BOUNDS } from '../data/campus.js';
+import { estateLand, estateView, ESTATE_ENV } from './estate.js';
+import { museum1, museum2, hallway } from './museum-shell.js';
 let S = {};
 const HALF = Math.PI / 2;
 /** 一館、二館的館內座標（以各館中心為原點）換成場景座標 */
@@ -21,7 +18,7 @@ const relief = r => { const w = 2.1, d = 1.6, g = new THREE.PlaneGeometry(w, d, 
 
 const def = {
   id: 'museum', code: 'PT-C', sound: 'indoor', home: [[-27, 26, 47], [-26.6, 0, 21.5]], walk: [-25.4, 1.65, 34.5],
-  env: { sky: ['#4f93cf', '#dbe9ee'], fog: ['#dbe9ee', 130, 420], sun: [30, 52, 26], sunI: 2.4, hemi: 1.7, range: 34, max: 110, min: .6, bounds: [-62, 14, -10, 52] },
+  env: { ...ESTATE_ENV, range: 34, min: .6, bounds: BOUNDS },
   stops: [
     { id: 'plan', name: '館內配置', title: '文物館平面配置', era: '依空照與館內導覽圖', pin: [-25.6, 4.4, 25.6], cam: PLAN, text: ['文物館有兩棟房子。右邊長長的是一館，左邊方方的是二館，中間用一條連通廊接起來。', '一館的大門在東北邊，進門先看到製糖流程、糖詩和土壤標本，再往南走是老機具，西側是書畫區。', '穿過連通廊就是二館，看完車牌、力力溪模型和紙漿廠，從西邊的木柱門廊走出去，外面就是五分車展示區。', '館裡原本的導覽圖，上方畫的是南邊，和空照圖剛好上下顛倒。比對的時候，記得把圖轉一圈。'], panel(c, app) { const rf = c.seg('屋頂', [[true, '掀開'], [false, '蓋上']], S.open, v => S.roof(v)); c.table([['一館', '7.2 × 15 公尺', '約 28 坪'], ['連通廊', '6.2 × 3 公尺', '白色鋼窗'], ['二館', '11.8 × 11 公尺', '39 坪']], ['建物', '空照量測', '說明']); c.row(['從正上方看', () => { rf.set(true); app.engine.fly([-26, 38, 22.6], [-26, 0, 22.5], 1.6); }, 1], ['看屋架', () => { rf.set(false); app.engine.fly(B(-1.4, 1.7, 2.6), B(.6, 3.9, -1), 1.6); }]); }, enter() { S.roof(true); return () => S.roof(true); }, photos: [['mus_plan', '館內導覽圖（圖的上方是南邊）'], ['mus_truss', '館內的中柱式木屋架']], src: '內政部國土測繪中心正射影像（2024 年）；復興國小甜甜秘密小隊專題網站的館內導覽圖', place: { at: '歷史公園北邊，隔著園區道路', s: 'pm' } },
     { id: 'm1', name: '一館外觀', title: '屏東糖廠文物館一館', era: '2010 年 6 月 18 日開館', pin: A(3.6, 5.6, -7.4), cam: [[-11.8, 3.1, 4.4], [-16.2, 1.9, 16]], text: ['這是屏東糖廠文物館一館，面積大約二十八坪。灰紫色牆面、湖水綠門窗，還有磚紅色的館名柱，都是老舊房舍修繕後的樣子。', '從民國九十四年起，台糖配合國家文化政策清查文物，屏東糖廠一共登錄了一千一百二十一件。你看到的每一張淺綠色導覽卡，就是仿照文物館的登錄卡做成的。', '門口的紅磚地上埋著三種寬度的鐵軌，可以比一比五分車、台鐵和標準軌。'], panel(c) { c.seg('屋頂', [[false, '蓋上'], [true, '掀開']], false, v => S.roof(v)); c.table([['一館', '約 28 坪', '2010 年 6 月'], ['二館', '39 坪', '2012 年 12 月'], ['參觀人次', '31,696 人次', '2005 年至 2018 年 5 月'], ['開放', '週一至週五 8:00–17:00', '2019 年資料，參觀前請先確認']]); }, enter() { S.roof(false); return () => S.roof(true); }, photos: [['museum1', '一館入口']], place: { at: '兩棟中東側那一棟，入口朝東北', s: 'pm' } },
@@ -40,8 +37,7 @@ const def = {
   ],
   build(app) {
     const { engine } = app, root = group(), add = (...o) => root.add(...o); S = { open: true, k: 1 };
-    const { near } = buildCampus(add, { mobile: engine.mobile, wide: false }); add(forecourt(), stoneMill(), bombFish(app).g, peaceStele(), toriiBust({ compass: false }).g, parkSigns());
-    { const c = curveOf(TRACKS[1]), L = c.getLength(); add(track(c, L), ribbon(c, 2.1, mat('#a0978a', { pattern: 'gravel', scale: 1.6 }), .02)); const cars = SEATS.filter(c => c.zone === 1), by = {}; for (const c of cars) (by[c.k] ||= []).push(c); add(extras(cars)); for (const k in by) { const g = stamp(KIND[k](), by[k]); add(g); engine.onClick(g, h => { app.audio.play('click'); app.say(by[k][h.inst].say); }, '第 1 區的車輛'); } }
+    const { near, land } = estateLand(app, { museum: false }), view = estateView(app, root, { near: 34, own: ['museum'], hemi: 1.3 }); add(land);
     const m1 = museum1(), m2 = museum2(), hw = hallway(), a = m1.g, b = m2.g, hg = hw.g; add(a, b, hg); const RF = [m1, m2, hw];
     const put = (g, o, x, y, z, ry = 0) => { at(o, x, y, z, ry); g.add(o); return o; }, YEL = mat('#d9a22e', { rough: .6 }), WH = mat('#f1efe8', { pattern: 'plaster', scale: 2 }), WOOD = mat('#a8693a', { pattern: 'wood', scale: 1 });
     const part = (g, x0, x1, z0, z1, m = WH, h = 2.7) => { const o = box(x1 - x0, h, z1 - z0, m, (x0 + x1) / 2, .1 + h / 2, (z0 + z1) / 2); g.add(o); return o; };
@@ -113,7 +109,7 @@ const def = {
     P({ shirt: '#8fa7c4', pants: '#3b3a3a', glasses: 1, h: 1.7 }, a, 3, -.7, -1.7, '文物館導覽員', '每一件文物都有自己的故事。我們先清查、登錄，再把它修好、展示出來，讓下一代也看得到。'); P({ shirt: '#2f78c4', pants: '#1c2333', h: 1.42 }, a, .15, 3.15, -1.2, '小記者', '我最喜歡滅火彈！它看起來好像燈泡，沒想到是用來丟的。'); P({ shirt: '#e58fb0', pants: '#2b2d3a', h: 1.4, skirt: 1 }, b, 1.35, -2.4, -1.4, '小記者', '開發前的模型都是石頭，開發後變成一格一格的田。撿四次石頭，真的很辛苦。'); P({ shirt: '#c9b27c', pants: '#4a4a40', hat: 'cap', h: 1.68 }, b, -3.7, 4.6, 2.3, '退休員工', '以前社區裡什麼都有，看電影、剪頭髮、打球，都不用走出糖廠大門。');
 
     near.visible = false; for (const { rf } of RF) { rf.visible = false; rf.position.y = 13; } S.roof = v => { if (S.open === v) return; S.open = v; near.visible = !v; for (const { rf, y } of RF) { gsap.killTweensOf(rf.position); rf.visible = true; gsap.to(rf.position, { y: v ? 13 : y, duration: 1.1, ease: 'power2.inOut', onComplete: () => { if (v) rf.visible = false; } }); } };
-    let n = -1; return { root, update(dt, t) { const k = (t / 4) | 0; if (k !== n) { n = k; tv.set(k); } }, release() { S.roof(true); } };
+    let n = -1; return { root, ...view, update(dt, t) { const k = (t / 4) | 0; if (k !== n) { n = k; tv.set(k); } }, release() { S.roof(true); } };
   }
 };
 export default def;
