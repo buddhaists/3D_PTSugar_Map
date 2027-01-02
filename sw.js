@@ -34,6 +34,7 @@ const CORE = [
   "src/scenes/campus-site.js",
   "src/scenes/campus-sky.js",
   "src/scenes/factory.js",
+  "src/scenes/factory-land.js",
   "src/scenes/cycle.js",
   "src/scenes/farm.js",
   "src/scenes/farm-site.js",
